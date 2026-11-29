@@ -1,0 +1,60 @@
+"""Database connection and table definitions for Skin Street."""
+
+import os
+from datetime import date
+from decimal import Decimal
+
+from dotenv import load_dotenv
+from sqlalchemy import Boolean, Date, ForeignKey, Integer, Numeric, Text, create_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+# Read settings such as DATABASE_URL from the .env file.
+load_dotenv()
+
+
+# Base class that all tables share.
+class Base(DeclarativeBase):
+    pass
+
+
+# One row for each market item, for example one wear of one skin.
+class Item(Base):
+    __tablename__ = "items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    market_hash_name: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    weapon: Mapped[str | None] = mapped_column(Text)
+    skin: Mapped[str | None] = mapped_column(Text)
+    wear: Mapped[str | None] = mapped_column(Text)
+    stattrak: Mapped[bool] = mapped_column(Boolean, default=False)
+    souvenir: Mapped[bool] = mapped_column(Boolean, default=False)
+    rarity: Mapped[str | None] = mapped_column(Text)
+    collection: Mapped[str | None] = mapped_column(Text)
+    image_url: Mapped[str | None] = mapped_column(Text)
+
+
+# One row for each item, for each day.
+class Price(Base):
+    __tablename__ = "prices"
+
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id"), primary_key=True)
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    median_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    volume: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+# Make a database engine from the DATABASE_URL setting.
+def get_engine():
+    database_url = os.environ["DATABASE_URL"]
+    return create_engine(database_url)
+
+
+# Create any tables that do not exist yet.
+def create_tables():
+    engine = get_engine()
+    Base.metadata.create_all(engine)
+    print("Tables are ready: items, prices")
+
+
+if __name__ == "__main__":
+    create_tables()

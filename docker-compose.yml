@@ -1,0 +1,15 @@
+# Local Postgres for development.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: skin
+      POSTGRES_PASSWORD: skin
+      POSTGRES_DB: skin_street
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+volumes:
+  db_data:

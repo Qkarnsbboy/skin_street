@@ -1,0 +1,313 @@
+# Skin Street — Spec
+
+> Status: Draft
+> Last updated: 2026-11-24
+
+---
+
+## 1. Goal
+
+<!-- Write 1 to 3 sentences. Who is it for? What problem does it solve? -->
+This website is used for CSGO/Steam hobbyists to look up price data of Steam skins, while also treating them like financial assets. Like Yahoo Finance / Bloomberg for Steam Skins. Extra functionality would include a full-on options chain, historical price data, advanced charting functionality, etc. This is mostly a side project for me but it solves for the lack of advanced price data on the default steam community market.
+
+
+---
+
+## 2. Requirements
+
+### 2.1 Functional (what a user can do)
+
+<!-- One action per line. Mark each one "must" or "nice". -->
+
+| # | A user can... | Priority |
+|---|---------------|----------|
+| 1 | View a skin's prices over a time period (7D, 30D, 90D, 365D) | must |
+| 2 | View an image of the skin | must |
+| 3 | View an options chain, both calls and puts, calculated from past market data | must |
+| 4 | Switch between the wear qualities of the same skin | nice |
+
+### 2.2 Non-functional (limits and quality)
+
+<!-- Examples of topics: how fresh the data is, cost, speed, which items it covers. -->
+
+1. Freshness: updated daily (due to rate limiting)
+2. Coverage: only CS2 weapon skins. The top 100 items by 30-day volume.
+3. Cost: max $20 a month
+4. Users: max 100 people probably
+5. Speed: charts load <1 second
+
+### 2.3 Out of scope (not now)
+
+<!-- What you will NOT build in the first version. -->
+
+1. Actual marketplace, seeing other people bids - autoupdating order book
+2. Other item types: CS2 stickers, cases, and agents, and other games (TF2, Dota 2, etc.)
+3. User accounts - AKA saving favorite skins
+4. No mobile customized layout
+5. Prices for one copy of an item (float, pattern seed, stickers, Doppler phase). Prices are at market item level only.
+
+### 2.4 Open questions
+
+<!-- Things you do not know yet. Add to this list as you go. -->
+
+1. How many features for charting?
+
+---
+
+## 3. Design
+
+### 3.1 Main parts
+
+<!-- List the main parts of the system and what each one does. -->
+
+| Part | What it does | Tool / language |
+|------|--------------|-----------------|
+| Collector | Pulls prices from external APIs on a schedule, slowly, with retries | Python + `requests`, run daily by a GitHub Actions schedule |
+| Database | Stores all price history | PostgreSQL (hosted, e.g. Neon or Supabase; Docker for local dev). Accessed via SQLAlchemy. |
+| Pricing | Calculates volatility and the options chain | Python: `numpy`, `scipy`, `pandas` |
+| API server | Sends data to the website | FastAPI |
+| Website | Shows charts and the options table | Next.js + `lightweight-charts` |
+
+Rule: Only the collector calls external APIs. The website talks only to my API server.
+
+### 3.2 Data flow
+
+<!-- Draw how data moves between the parts. Boxes and arrows are enough. -->
+
+```
+┌───────────────┐
+│ External APIs │  Steam, Skinport, etc.
+└───────┬───────┘
+        │ daily pull
+        ▼
+┌───────────────┐
+│ Collector     │  Python job (GitHub Actions, daily)
+└───────┬───────┘
+        │ write
+        ▼
+┌───────────────┐
+│ Database      │  PostgreSQL
+└───────┬───────┘
+        │ read
+        ▼
+┌───────────────┐
+│ API server    │  FastAPI + pricing code
+└───────┬───────┘
+        │ JSON
+        ▼
+┌───────────────┐
+│ Website       │  Next.js
+└───────────────┘
+```
+
+#### By time: two flows, one shared database
+
+```
+ DAILY (batch, runs alone)                 ON REQUEST (when a user visits)
+
+┌───────────────┐                          ┌───────────────┐
+│ External APIs │                          │ Website       │
+└───────┬───────┘                          └───────────────┘
+        │ pull                                     ▲
+        ▼                                          │ JSON
+┌───────────────┐                          ┌───────┴───────┐
+│ Collector     │                          │ API server    │
+└───────┬───────┘                          └───────────────┘
+        │ write                                    ▲
+        ▼                                          │ read
+┌──────────────────────────────────────────────────────────┐
+│                 Database (shared by both)                │
+└──────────────────────────────────────────────────────────┘
+```
+
+- **Daily**: Runs once a day. No user is involved.
+- **On request**: Runs each time a user loads a page. It only reads.
+- **Database**: This is the only part the two flows share. One flow can break and the other still works.
+
+### 3.3 Data I store
+
+<!-- What fields does one record have? -->
+
+**items** (one row for each market item)
+
+| Field | Type | Example |
+|-------|------|---------|
+| id | integer | 1 |
+| market_hash_name | text (unique) | StatTrak™ AK-47 \| Redline (Field-Tested) |
+| weapon | text | AK-47 |
+| skin | text | Redline |
+| wear | text | Field-Tested |
+| stattrak | boolean | true |
+| souvenir | boolean | false |
+| rarity | text | Classified |
+| collection | text | The Phoenix Collection |
+| image_url | text | https://... |
+
+**prices** (one row for each item, each day. Primary key: `(item_id, date)`)
+
+| Field | Type | Example |
+|-------|------|---------|
+| item_id | integer | 1 (links to items) |
+| date | date | 2026-11-24 |
+| median_price | decimal | 12.45 |
+| volume | integer | 830 |
+
+### 3.4 Data sources
+
+<!-- Where do the prices come from? What are the limits of each source? -->
+
+| Source | Use | What it gives | Limits | Cost |
+|--------|-----|---------------|--------|------|
+| Steam Market `pricehistory` | One-time backfill of past prices, run on my laptop (MVP) | Daily median price and volume for the item's whole life. Hourly for recent days. | Needs my Steam login cookie. Unofficial and rate limited. | Free |
+| Steam Market `priceoverview` | Daily snapshot, run by GitHub Actions (MVP) | Current lowest price, median price, and 24h volume | No login. Strict rate limits. No history, so I build it one day at a time. | Free |
+| ByMykel CSGO-API (GitHub) | Item details for the `items` table (MVP) | Names, wear, rarity, collections, images | No prices | Free |
+| Skinport API | Second price source (later) | Current prices and 24h/7d/30d/90d sales summaries | Tight rate limits. No full daily history. | Free |
+
+Not used: Pricempire and SteamApis (paid), and CSFloat (per-copy data, out of scope).
+
+**How prices get in:**
+
+```
+┌──────────────────┐   one time    ┌──────────────┐
+│ Backfill on my   │ ────────────▶ │              │
+│ laptop (cookie)  │  full history │   Database   │
+└──────────────────┘               │              │
+┌──────────────────┐   each day    │              │
+│ GitHub Actions   │ ────────────▶ │              │
+│ (public API)     │  1 snapshot   └──────────────┘
+└──────────────────┘
+```
+
+- The Steam cookie stays on my laptop. It is never stored on a server or in GitHub.
+- The daily job uses only public endpoints, so an expired cookie cannot break it.
+- I can run the backfill again by hand to fill gaps.
+
+### 3.5 Options pricing model
+
+<!-- How will you price an option? Which inputs? Which assumptions? -->
+
+**Model:** Black-Scholes (European calls and puts). No other model for now.
+
+**Inputs:**
+
+| Input | Value |
+|-------|-------|
+| Spot price (S) | Latest daily median price from the `prices` table |
+| Strike (K) | Grid around spot: ±5%, ±10%, ±20% |
+| Time to expiry (T) | 7, 30, and 90 days |
+| Volatility (σ) | 90-day historical volatility: standard deviation of daily log returns × √365 |
+| Rate (r) | 0 (keep it simple) |
+
+**Which items get an options chain:**
+- At least 10 sales a day on average over the last 30 days.
+- At least 90 days of price history.
+- Items that fail show the message "Not enough data" in place of the chain.
+
+**Assumptions:**
+- Prices move in small, smooth, random steps. Volatility stays constant.
+- No jumps. Black-Scholes ignores price gaps from new cases and Valve updates.
+- No fees. The Steam fee is ignored.
+- No hedging is possible for skins, so prices show as "model price", not a real offer.
+
+**How I will check if it is good:**
+- Backtest: price options on past dates, then compare with what the price did next.
+
+**Later (not now):** A Monte Carlo model that resamples real past returns, to include jumps and fat tails.
+
+---
+
+## 4. Plan
+
+### 4.1 MVP (smallest version that works end to end)
+
+<!-- Describe it in 1 to 3 sentences. -->
+The site is hosted online on a public URL. A user opens the site and sees a list of the top 100 items, 10 at a time, with the hottest items first (most sales in the last 7 days). The user picks one and sees its image and its price chart over 7D, 30D, 90D, and 365D. The user clicks in to see the options chain: calls and puts at 6 strikes around the current price (±5%, ±10%, ±20%), for 7, 30, and 90 day expiries. The user picks the expiry from a menu. The chain shows in straddle view: calls on the left, strikes in the middle, puts on the right. Items without enough history or volume show "Not enough data".
+
+
+### 4.2 Milestones
+
+<!-- Small steps, in order. Check them off as you go. -->
+
+```
+┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────┐
+│ 1. Data  │ ─▶│ 2. Model │ ─▶│ 3. API   │ ─▶│ 4. Site  │ ─▶│ 5. Live  │
+└──────────┘   └──────────┘   └──────────┘   └──────────┘   └──────────┘
+```
+
+- [ ] **Milestone 1: Data.** Local Postgres in Docker. Fill the `items` table from ByMykel. Backfill prices for the top 100.
+  - Done when: A query returns a year of daily prices for an AK-47 Redline.
+- [ ] **Milestone 2: Model.** 90-day volatility and the Black-Scholes chain in a notebook. A simple backtest.
+  - Done when: The notebook prints a 6-strike × 3-expiry chain for one item.
+- [ ] **Milestone 3: API.** FastAPI endpoints for the item list, price history, and options chain.
+  - Done when: Each endpoint returns correct JSON in the browser.
+- [ ] **Milestone 4: Site.** Next.js pages: the list (10 at a time), the chart, and the straddle chain.
+  - Done when: The full MVP flow works on my laptop.
+- [ ] **Milestone 5: Live.** Hosted Postgres, hosted API and site, and the daily GitHub Actions job.
+  - Done when: The public URL works, and prices update by themselves for 3 days in a row.
+
+---
+
+## 5. Mockups and references
+
+<!--
+Put image files in docs/images/.
+Embed one like this:  ![Short description](images/file-name.png)
+-->
+
+Reference UI screenshots from other sites. They show ideas to copy, not exact designs.
+
+### 5.1 Item list
+
+![Steam Market item listings](images/steam_view_items.png)
+
+*Steam Market: grid of item cards with filters (price, wear, StatTrak™/Souvenir).*
+- Take: card layout with image, name, rarity, and price.
+- Leave out: per-copy details (pattern, float, stickers). These are out of scope.
+
+### 5.2 Item page
+
+![Steam Market item page](images/steam_view_skin.png)
+
+*Steam Market: item image, name, rarity, collection, and description.*
+
+![Skinport item page](images/skinport_view_skin.png)
+
+*Skinport: large image and a big current price, with the change in %.*
+- Take: a big image on the left, and the price and key facts on the right.
+
+### 5.3 Price chart
+
+![Yahoo Finance chart](images/yahoo_finance_charting.png)
+
+*Yahoo Finance: line chart with volume bars, and time-range buttons (1D to All).*
+- Take: price plus volume bars, range buttons (7D, 30D, 90D, 365D), and a crosshair that shows the values on hover.
+
+![Steam Market price history](images/steam_view_prices.png)
+
+*Steam Market: median sale price, with a price for each wear in a row above the chart.*
+- Take (nice to have): the row of wear prices to switch between wears (2.1 item 4).
+
+![Skinport sales history](images/skinport_view_price_history.png)
+
+*Skinport: a clean median-price chart with 1W to 1Y range buttons.*
+
+### 5.4 Options chain
+
+![Yahoo Finance options chain](images/yahoo_finance_option_chain.png)
+
+*Yahoo Finance: straddle view. Calls on the left, strikes in the middle, puts on the right. In-the-money rows are shaded.*
+- Take: the straddle layout and the in-the-money shading.
+- Change: show only 6 strikes. Show "model price" in place of bid, ask, and open interest.
+
+---
+
+## 6. Notes and decisions log
+
+<!-- Write down each big decision and why you made it. -->
+
+| Date | Decision | Why |
+|------|----------|-----|
+| 2026-11-24 | Price at market item level only | Float, pattern, and stickers are too complex for now |
+| 2026-11-24 | Use PostgreSQL, not SQLite | The site will be hosted. Many hosts do not keep files on disk. |
+| 2026-11-24 | Use Black-Scholes only, with 90-day volatility | Simplest model to build first. Monte Carlo can come later. |
+| 2026-11-24 | One-time backfill with the Steam cookie on my laptop, then daily public snapshots on GitHub Actions | Keeps the cookie off the server. The daily job cannot break when the cookie expires. Charts and options work from day one. |

@@ -1,0 +1,11 @@
+# Secrets (the Steam cookie lives here)
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Editors and OS
+.vscode/
+.DS_Store

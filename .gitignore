@@ -9,3 +9,6 @@ __pycache__/
 # Editors and OS
 .vscode/
 .DS_Store
+
+# Downloaded data (large, can be downloaded again)
+collector/cache/

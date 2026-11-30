@@ -31,7 +31,7 @@ This website is used for CSGO/Steam hobbyists to look up price data of Steam ski
 <!-- Examples of topics: how fresh the data is, cost, speed, which items it covers. -->
 
 1. Freshness: updated daily (due to rate limiting)
-2. Coverage: only CS2 weapon skins. The top 100 items by 30-day volume.
+2. Coverage: only CS2 skins: weapons, knives, and gloves. No cases, keys, or stickers. The top 100 items by 30-day volume.
 3. Cost: max $20 a month
 4. Users: max 100 people probably
 5. Speed: charts load <1 second
@@ -161,7 +161,7 @@ Rule: Only the collector calls external APIs. The website talks only to my API s
 | Steam Market `pricehistory` | One-time backfill of past prices, run on my laptop (MVP) | Daily median price and volume for the item's whole life. Hourly for recent days. | Needs my Steam login cookie. Unofficial and rate limited. | Free |
 | Steam Market `priceoverview` | Daily snapshot, run by GitHub Actions (MVP) | Current lowest price, median price, and 24h volume | No login. Strict rate limits. No history, so I build it one day at a time. | Free |
 | ByMykel CSGO-API (GitHub) | Item details for the `items` table (MVP) | Names, wear, rarity, collections, images | No prices | Free |
-| Skinport API | Second price source (later) | Current prices and 24h/7d/30d/90d sales summaries | Tight rate limits. No full daily history. | Free |
+| Skinport API `sales/history` | Picks which items to backfill: the top 300 by 30-day volume (MVP). Second price source (later) | 24h/7d/30d/90d sales summaries for all items in one request | Tight rate limits. No full daily history. Needs Brotli decompression. | Free |
 
 Not used: Pricempire and SteamApis (paid), and CSFloat (per-copy data, out of scope).
 
@@ -234,7 +234,7 @@ The site is hosted online on a public URL. A user opens the site and sees a list
 └──────────┘   └──────────┘   └──────────┘   └──────────┘   └──────────┘
 ```
 
-- [ ] **Milestone 1: Data.** Local Postgres in Docker. Fill the `items` table from ByMykel. Backfill prices for the top 100.
+- [x] **Milestone 1: Data.** Local Postgres in Docker. Fill the `items` table from ByMykel. Backfill prices for the top 100.
   - Done when: A query returns a year of daily prices for an AK-47 Redline.
 - [ ] **Milestone 2: Model.** 90-day volatility and the Black-Scholes chain in a notebook. A simple backtest.
   - Done when: The notebook prints a 6-strike × 3-expiry chain for one item.
@@ -311,3 +311,5 @@ Reference UI screenshots from other sites. They show ideas to copy, not exact de
 | 2026-11-24 | Use PostgreSQL, not SQLite | The site will be hosted. Many hosts do not keep files on disk. |
 | 2026-11-24 | Use Black-Scholes only, with 90-day volatility | Simplest model to build first. Monte Carlo can come later. |
 | 2026-11-24 | One-time backfill with the Steam cookie on my laptop, then daily public snapshots on GitHub Actions | Keeps the cookie off the server. The daily job cannot break when the cookie expires. Charts and options work from day one. |
+| 2026-11-29 | Include knives and gloves, not only weapon skins | They are popular, and many are in the top 100 by volume. |
+| 2026-11-29 | Use Skinport's 30-day volume to pick the 300 items to backfill | Steam's market search API is gone (404). Skinport ranks all items in one request. The site still ranks by Steam's 7-day volume. |

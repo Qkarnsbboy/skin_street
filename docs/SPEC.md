@@ -195,8 +195,14 @@ Not used: Pricempire and SteamApis (paid), and CSFloat (per-copy data, out of sc
 | Spot price (S) | Latest daily median price from the `prices` table |
 | Strike (K) | Grid around spot: ±5%, ±10%, ±20% |
 | Time to expiry (T) | 7, 30, and 90 days |
-| Volatility (σ) | 90-day historical volatility: standard deviation of daily log returns × √365 |
+| Volatility (σ) | 90-day historical volatility from 7-day changes: standard deviation of 7-day log returns (one for each day) × √(365 ÷ 7) |
 | Rate (r) | 0 (keep it simple) |
+
+**What "price" means:**
+- The price of a skin is the **mid price**: halfway between the highest buy order (bid) and the lowest listing (ask).
+- Steam's history does not give the bid or the ask. It gives only the daily median of the sales. So the daily median is our estimate of the mid price.
+- Sales happen near the bid or near the ask, so the daily median bounces between them ("bid-ask bounce"). The gap is about 8% for the AK-47 Redline (FT).
+- This bounce is noise, not a real price move. With 1-day changes, it doubles the volatility (median item: 85% from 1-day changes, 46% from 7-day changes). Over 7 days, the bounce mostly cancels out.
 
 **Which items get an options chain:**
 - At least 10 sales a day on average over the last 30 days.
@@ -236,7 +242,7 @@ The site is hosted online on a public URL. A user opens the site and sees a list
 
 - [x] **Milestone 1: Data.** Local Postgres in Docker. Fill the `items` table from ByMykel. Backfill prices for the top 100.
   - Done when: A query returns a year of daily prices for an AK-47 Redline.
-- [ ] **Milestone 2: Model.** 90-day volatility and the Black-Scholes chain in a notebook. A simple backtest.
+- [x] **Milestone 2: Model.** 90-day volatility and the Black-Scholes chain in a notebook. A simple backtest.
   - Done when: The notebook prints a 6-strike × 3-expiry chain for one item.
 - [ ] **Milestone 3: API.** FastAPI endpoints for the item list, price history, and options chain.
   - Done when: Each endpoint returns correct JSON in the browser.
@@ -313,3 +319,5 @@ Reference UI screenshots from other sites. They show ideas to copy, not exact de
 | 2026-11-24 | One-time backfill with the Steam cookie on my laptop, then daily public snapshots on GitHub Actions | Keeps the cookie off the server. The daily job cannot break when the cookie expires. Charts and options work from day one. |
 | 2026-11-29 | Include knives and gloves, not only weapon skins | They are popular, and many are in the top 100 by volume. |
 | 2026-11-29 | Use Skinport's 30-day volume to pick the 300 items to backfill | Steam's market search API is gone (404). Skinport ranks all items in one request. The site still ranks by Steam's 7-day volume. |
+| 2026-11-30 | Compute volatility from 7-day changes, not 1-day changes | The daily median bounces between bid and ask. This noise doubled the volatility. Over 7 days, the noise mostly cancels out. |
+| 2026-11-30 | Keep r = 0 | Steam wallet money earns no interest. r has little effect next to the high volatility of skins. |

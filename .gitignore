@@ -12,3 +12,6 @@ __pycache__/
 
 # Downloaded data (large, can be downloaded again)
 collector/cache/
+
+# Notebook temp files
+.ipynb_checkpoints/

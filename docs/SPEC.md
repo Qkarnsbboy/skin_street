@@ -244,7 +244,7 @@ The site is hosted online on a public URL. A user opens the site and sees a list
   - Done when: A query returns a year of daily prices for an AK-47 Redline.
 - [x] **Milestone 2: Model.** 90-day volatility and the Black-Scholes chain in a notebook. A simple backtest.
   - Done when: The notebook prints a 6-strike × 3-expiry chain for one item.
-- [ ] **Milestone 3: API.** FastAPI endpoints for the item list, price history, and options chain.
+- [x] **Milestone 3: API.** FastAPI endpoints for the item list, price history, and options chain.
   - Done when: Each endpoint returns correct JSON in the browser.
 - [ ] **Milestone 4: Site.** Next.js pages: the list (10 at a time), the chart, and the straddle chain.
   - Done when: The full MVP flow works on my laptop.

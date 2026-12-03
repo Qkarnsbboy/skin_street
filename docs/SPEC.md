@@ -227,7 +227,7 @@ Not used: Pricempire and SteamApis (paid), and CSFloat (per-copy data, out of sc
 ### 4.1 MVP (smallest version that works end to end)
 
 <!-- Describe it in 1 to 3 sentences. -->
-The site is hosted online on a public URL. A user opens the site and sees a list of the top 100 items, 10 at a time, with the hottest items first (most sales in the last 7 days). The user picks one and sees its image and its price chart over 7D, 30D, 90D, and 365D. The user clicks in to see the options chain: calls and puts at 6 strikes around the current price (±5%, ±10%, ±20%), for 7, 30, and 90 day expiries. The user picks the expiry from a menu. The chain shows in straddle view: calls on the left, strikes in the middle, puts on the right. Items without enough history or volume show "Not enough data".
+The site is hosted online on a public URL. A user opens the site and sees a list with two tabs, 10 items at a time, with the hottest items first (most sales in the last 7 days). The **Hot** tab shows the top 100 items priced at $10 or more. The **Popular** tab shows famous skins that most players know (the list is in `collector/popular_skins.txt`), with all their wears. The user picks one and sees its image and its price chart over 7D, 30D, 90D, and 365D. The user clicks in to see the options chain: calls and puts at 6 strikes around the current price (±5%, ±10%, ±20%), for 7, 30, and 90 day expiries. The user picks the expiry from a menu. The chain shows in straddle view: calls on the left, strikes in the middle, puts on the right. Items without enough history or volume show "Not enough data".
 
 
 ### 4.2 Milestones
@@ -321,3 +321,5 @@ Reference UI screenshots from other sites. They show ideas to copy, not exact de
 | 2026-11-29 | Use Skinport's 30-day volume to pick the 300 items to backfill | Steam's market search API is gone (404). Skinport ranks all items in one request. The site still ranks by Steam's 7-day volume. |
 | 2026-11-30 | Compute volatility from 7-day changes, not 1-day changes | The daily median bounces between bid and ask. This noise doubled the volatility. Over 7 days, the noise mostly cancels out. |
 | 2026-11-30 | Keep r = 0 | Steam wallet money earns no interest. r has little effect next to the high volatility of skins. |
+| 2026-12-03 | List only items priced at $10 or more | Options on very cheap skins (under $1) are not interesting, and their prices round to $0.00. |
+| 2026-12-03 | Add a "Popular" tab with a hand-picked list of famous skins | Players know these names. Rare ones (for example, the Dragon Lore) trade too little for an options chain, but their price charts still work. |

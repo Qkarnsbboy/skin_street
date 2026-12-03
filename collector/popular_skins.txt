@@ -1,0 +1,36 @@
+# Popular skins: famous skins that most players know.
+# The "Popular" tab on the site shows these skins, with all their wears.
+# One skin per line, written as "Weapon | Skin". StatTrak and Souvenir versions are not included.
+# Lines that start with # are comments.
+
+# Rifles
+AK-47 | Redline
+AK-47 | Asiimov
+AK-47 | Neon Rider
+AK-47 | Vulcan
+AK-47 | Fire Serpent
+AK-47 | Case Hardened
+AK-47 | Gold Arabesque
+M4A4 | Howl
+M4A4 | Asiimov
+M4A1-S | Printstream
+
+# Snipers
+AWP | Dragon Lore
+AWP | Asiimov
+AWP | Hyper Beast
+AWP | Gungnir
+AWP | Lightning Strike
+
+# Pistols
+Desert Eagle | Printstream
+Desert Eagle | Blaze
+Glock-18 | Fade
+USP-S | Kill Confirmed
+
+# Knives and gloves
+★ Karambit | Fade
+★ Karambit | Doppler
+★ Karambit | Case Hardened
+★ Butterfly Knife | Fade
+★ Sport Gloves | Vice

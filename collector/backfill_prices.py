@@ -6,6 +6,10 @@ Usage:
     python collector/backfill_prices.py --preview "AK-47 | Redline (Field-Tested)"
     python collector/backfill_prices.py "AK-47 | Redline (Field-Tested)" "AWP | Asiimov (Field-Tested)"
     python collector/backfill_prices.py --top 300    # the 300 most traded items
+    python collector/backfill_prices.py --top 300 --min-price 10   # only items at $10 or more
+    python collector/backfill_prices.py --popular    # every wear of the skins in popular_skins.txt
+
+Items that already have prices are skipped, so a run can stop and start again.
 """
 
 import os
@@ -143,16 +147,35 @@ def save_prices(connection, item_id, rows):
     connection.execute(statement)
 
 
+# Get the names of all items that already have prices.
+def load_names_with_prices(engine):
+    from sqlalchemy import text
+
+    query = text("""
+        select distinct i.market_hash_name
+        from prices p
+        join items i on i.id = p.item_id
+    """)
+    with engine.connect() as connection:
+        return set(connection.execute(query).scalars())
+
+
 # Get and save the price history for each item name, one at a time.
 def backfill(names):
     from db import get_engine
 
     engine = get_engine()
-    for index, name in enumerate(names):
-        if index > 0:
-            time.sleep(SECONDS_BETWEEN_REQUESTS)
+    names_with_prices = load_names_with_prices(engine)
 
+    for index, name in enumerate(names):
         print(f"[{index + 1}/{len(names)}] ", end="")
+
+        # The backfill is one time only, so skip items that we already have.
+        if name in names_with_prices:
+            print(f"Skipped (already has prices): {name}")
+            continue
+
+        time.sleep(SECONDS_BETWEEN_REQUESTS)
         points, price_prefix = fetch_price_history(name)
         rows = group_by_day(points)
 
@@ -173,12 +196,21 @@ def main():
     arguments = sys.argv[1:]
     preview = "--preview" in arguments
 
+    # "--popular" means: use the skins in popular_skins.txt.
+    if "--popular" in arguments:
+        from popular_skins import get_popular_item_names
+
+        names = get_popular_item_names()
+
     # "--top 300" means: use the 300 most traded items.
-    if "--top" in arguments:
+    elif "--top" in arguments:
         from top_items import get_top_names
 
         count = int(arguments[arguments.index("--top") + 1])
-        names = get_top_names(count)
+        min_price = 0
+        if "--min-price" in arguments:
+            min_price = float(arguments[arguments.index("--min-price") + 1])
+        names = get_top_names(count, min_price)
     else:
         names = []
         for argument in arguments:

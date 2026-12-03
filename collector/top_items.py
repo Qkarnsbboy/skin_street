@@ -45,16 +45,26 @@ def volume_30_days(sale):
     return summary.get("volume") or 0
 
 
+# Read the 30-day median price of one Skinport entry. Missing values count as 0.
+def median_price_30_days(sale):
+    summary = sale.get("last_30_days") or {}
+    return summary.get("median") or 0
+
+
 # Return the names of the top items by 30-day volume.
 # Only items in our items table count, so cases, keys, and stickers drop out.
-def get_top_names(count):
+# Items with a 30-day median price below min_price are left out.
+def get_top_names(count, min_price=0):
     sales = fetch_skinport_sales()
     our_names = load_our_item_names()
 
     our_sales = []
     for sale in sales:
-        if sale["market_hash_name"] in our_names:
-            our_sales.append(sale)
+        if sale["market_hash_name"] not in our_names:
+            continue
+        if median_price_30_days(sale) < min_price:
+            continue
+        our_sales.append(sale)
 
     our_sales.sort(key=volume_30_days, reverse=True)
 

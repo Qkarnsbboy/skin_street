@@ -26,6 +26,10 @@ RETURN_STEP_DAYS = 7                      # compare prices 7 days apart
 STRIKE_STEPS = [-0.20, -0.10, -0.05, 0.05, 0.10, 0.20]
 EXPIRY_DAYS = [7, 30, 90]
 
+# Keep 4 decimals, so cheap items (under $1) still show useful prices.
+# The website rounds the numbers for display.
+PRICE_DECIMALS = 4
+
 # Rules for "enough data" (spec section 3.5).
 MIN_HISTORY_DAYS = 90
 MIN_AVERAGE_DAILY_SALES = 10
@@ -109,15 +113,15 @@ def black_scholes(spot, strike, days, volatility, kind, rate=RATE):
 def build_chain(spot, volatility, days):
     rows = []
     for step in STRIKE_STEPS:
-        strike = round(spot * (1 + step), 2)
+        strike = round(spot * (1 + step), PRICE_DECIMALS)
         call_price, call_delta = black_scholes(spot, strike, days, volatility, "call")
         put_price, put_delta = black_scholes(spot, strike, days, volatility, "put")
         rows.append({
-            "call_price": round(call_price, 2),
+            "call_price": round(call_price, PRICE_DECIMALS),
             "call_delta": round(call_delta, 2),
             "strike": strike,
             "strike_vs_spot": f"{step:+.0%}",
-            "put_price": round(put_price, 2),
+            "put_price": round(put_price, PRICE_DECIMALS),
             "put_delta": round(put_delta, 2),
         })
     return pd.DataFrame(rows)

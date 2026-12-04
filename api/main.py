@@ -203,8 +203,9 @@ def item_prices(item_id: int, range: str = Query("30D")):
 
 
 # Options chain: calls and puts for one expiry, in straddle view.
+# strikes: how many round-number strikes to show around the spot (15 by default).
 @app.get("/items/{item_id}/options")
-def item_options(item_id: int, expiry: int = Query(30)):
+def item_options(item_id: int, expiry: int = Query(30), strikes: int = Query(15, ge=1, le=41)):
     if expiry not in EXPIRY_DAYS:
         raise HTTPException(status_code=400, detail=f"expiry must be one of {EXPIRY_DAYS}")
     item = get_item_or_404(item_id)
@@ -229,7 +230,7 @@ def item_options(item_id: int, expiry: int = Query(30)):
         }
 
     spot = float(prices["median_price"].iloc[-1])
-    chain = build_chain(spot, volatility, expiry)
+    chain = build_chain(spot, volatility, expiry, strikes)
     return {
         "item_id": item_id,
         "expiry_days": expiry,

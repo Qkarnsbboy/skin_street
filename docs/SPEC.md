@@ -193,7 +193,7 @@ Not used: Pricempire and SteamApis (paid), and CSFloat (per-copy data, out of sc
 | Input | Value |
 |-------|-------|
 | Spot price (S) | Latest daily median price from the `prices` table |
-| Strike (K) | Grid around spot: ±5%, ±10%, ±20% |
+| Strike (K) | 15 round-number strikes around spot: 7 below, the nearest one, and 7 above. The step is the round number closest to 2.5% of spot (for example $0.50 for a $28 skin, $2.50 for $93, $10 for $340). |
 | Time to expiry (T) | 7, 30, and 90 days |
 | Volatility (σ) | 90-day historical volatility from 7-day changes: standard deviation of 7-day log returns (one for each day) × √(365 ÷ 7) |
 | Rate (r) | 0 (keep it simple) |
@@ -220,6 +220,8 @@ Not used: Pricempire and SteamApis (paid), and CSFloat (per-copy data, out of sc
 
 **Later (not now):** A Monte Carlo model that resamples real past returns, to include jumps and fat tails.
 
+**Later (site):** A "Show all strikes" button, and more expiries in the chain, so it looks like a full options board. Skin variations on the inspect view (for example, other wears and StatTrak).
+
 ---
 
 ## 4. Plan
@@ -227,7 +229,7 @@ Not used: Pricempire and SteamApis (paid), and CSFloat (per-copy data, out of sc
 ### 4.1 MVP (smallest version that works end to end)
 
 <!-- Describe it in 1 to 3 sentences. -->
-The site is hosted online on a public URL. A user opens the site and sees a list with two tabs, 10 items at a time, with the hottest items first (most sales in the last 7 days). The **Hot** tab shows the top 100 items priced at $10 or more. The **Popular** tab shows famous skins that most players know (the list is in `collector/popular_skins.txt`), with all their wears. The user picks one and sees its image and its price chart over 7D, 30D, 90D, and 365D. The user clicks in to see the options chain: calls and puts at 6 strikes around the current price (±5%, ±10%, ±20%), for 7, 30, and 90 day expiries. The user picks the expiry from a menu. The chain shows in straddle view: calls on the left, strikes in the middle, puts on the right. Items without enough history or volume show "Not enough data".
+The site is hosted online on a public URL. A user opens the site and sees a list with two tabs, 10 items at a time, with the hottest items first (most sales in the last 7 days). The **Hot** tab shows the top 100 items priced at $10 or more. The **Popular** tab shows famous skins that most players know (the list is in `collector/popular_skins.txt`), with all their wears. The user picks one and sees its image and its price chart over 7D, 30D, 90D, and 365D. The user clicks in to see the options chain: calls and puts at 15 round-number strikes around the current price, for 7, 30, and 90 day expiries. The preview on the home page shows only the 6 strikes nearest the price. The user picks the expiry from a menu. The chain shows in straddle view: calls on the left, strikes in the middle, puts on the right. Items without enough history or volume show "Not enough data".
 
 
 ### 4.2 Milestones
@@ -323,3 +325,4 @@ Reference UI screenshots from other sites. They show ideas to copy, not exact de
 | 2026-11-30 | Keep r = 0 | Steam wallet money earns no interest. r has little effect next to the high volatility of skins. |
 | 2026-12-03 | List only items priced at $10 or more | Options on very cheap skins (under $1) are not interesting, and their prices round to $0.00. |
 | 2026-12-03 | Add a "Popular" tab with a hand-picked list of famous skins | Players know these names. Rare ones (for example, the Dragon Lore) trade too little for an options chain, but their price charts still work. |
+| 2026-12-03 | Use 15 round-number strikes, not ±5/10/20% | Real options boards use round strikes, such as $28 or $28.50. 15 strikes looks like a broker's default view. |

@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skin Street · Mockup A · Inventory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- The chart library from the spec. It draws the axes, the crosshair, and the volume bars. -->
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+  /* Mockup A: the inventory screen.
+     Home: a grid of tiles, with a detail panel on the right (split view).
+     Inspect: a full-screen view, with the image on the left and the panels on the right. */
+  :root {
+    --bg-top: #2c333b;
+    --bg-bottom: #12161a;
+    --panel: rgba(14, 17, 20, 0.78);
+    --panel-line: rgba(255, 255, 255, 0.08);
+    --tile-top: #4a525b;
+    --tile-bottom: #2a2f35;
+    --text: #e8ecef;
+    --muted: #8b959e;
+    --dim: #5d666e;
+    --up: #5fd068;
+    --down: #ec5a50;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    font-family: "Barlow", sans-serif;
+    background:
+      radial-gradient(ellipse 80% 60% at 70% 0%, rgba(120, 140, 160, 0.18), transparent 70%),
+      linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+    background-attachment: fixed;
+  }
+  body.inspecting { overflow: hidden; }
+
+  .caps {
+    font-family: "Barlow Condensed", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    display: flex;
+    align-items: stretch;
+    gap: 32px;
+    padding: 0 28px;
+    height: 56px;
+    background: linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.25));
+    border-bottom: 1px solid var(--panel-line);
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 0.14em;
+  }
+  .logo-mark {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--text);
+    transform: rotate(45deg);
+    display: grid;
+    place-items: center;
+  }
+  .logo-mark::after { content: ""; width: 7px; height: 7px; background: #eb4b4b; }
+  .tabs { display: flex; gap: 4px; }
+  .tab {
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    color: var(--muted);
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--text); }
+  .tab.disabled { color: var(--dim); cursor: default; }
+  .status { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--up); box-shadow: 0 0 8px var(--up); }
+
+  /* ---------- Home page ---------- */
+  .page { max-width: 1600px; margin: 0 auto; padding: 22px 28px 40px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+  .section-head h2 { margin: 0; font-size: 22px; font-weight: 600; }
+  .section-head .right { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 14px; }
+
+  .home { display: grid; gap: 18px; }
+  .home.view-split { grid-template-columns: minmax(0, 1fr) 520px; align-items: start; }
+  .home.view-grid .side-panel { display: none; }
+
+  /* Item tiles */
+  .grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .view-split .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile {
+    position: relative;
+    padding: 10px 12px 14px;
+    background: linear-gradient(180deg, var(--tile-top), var(--tile-bottom));
+    border: 1px solid rgba(255,255,255,0.06);
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    font: inherit;
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .tile:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(0,0,0,0.5); }
+  .tile.selected { outline: 2px solid var(--text); outline-offset: -2px; }
+  .tile-top { display: flex; justify-content: space-between; align-items: center; }
+  .tile .rank { color: var(--muted); font-size: 13px; }
+
+  /* The ticker-style change badge: green up, red down. */
+  .badge {
+    padding: 1px 6px;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .badge.up { background: rgba(95, 208, 104, 0.14); }
+  .badge.down { background: rgba(236, 90, 80, 0.14); }
+
+  .tile img { display: block; width: 112%; margin: 4px -6% 8px; height: 150px; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.5)); }
+  .tile .weapon { color: var(--muted); font-size: 13px; }
+  .tile .skin { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .price-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; font-size: 14px; }
+  .tile .price-row b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .tile .wear { color: var(--muted); }
+  .tile .sold { color: var(--dim); font-size: 12px; margin-top: 2px; }
+  .tile .stripe { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; }
+
+  .pager { display: flex; gap: 6px; margin-top: 16px; }
+  .pager button {
+    min-width: 34px; height: 30px;
+    background: rgba(255,255,255,0.06); color: var(--muted);
+    border: 1px solid var(--panel-line);
+    font-family: "Barlow Condensed", sans-serif; font-size: 15px; cursor: pointer;
+  }
+  .pager button.active { background: var(--text); color: #15191d; }
+
+  /* The detail panel on the right side of the home page. */
+  .side-panel {
+    position: sticky;
+    top: 16px;
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+  }
+  .side-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 190px;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--panel-line);
+    overflow: hidden;
+  }
+  .side-hero .glow-small { position: absolute; right: -40px; top: -40px; width: 260px; height: 200px; opacity: 0.22; filter: blur(50px); }
+  .side-hero .grade { position: relative; font-size: 14px; font-weight: 600; }
+  .side-hero h3 { position: relative; margin: 2px 0 0; font-family: "Barlow Condensed", sans-serif; font-size: 28px; font-weight: 600; line-height: 1.05; }
+  .side-hero .sub { position: relative; color: var(--muted); font-size: 14px; }
+  .side-hero .price-line { position: relative; display: flex; align-items: baseline; gap: 10px; margin-top: 8px; }
+  .side-hero .price-line b { font-family: "Barlow Condensed", sans-serif; font-size: 32px; font-weight: 600; }
+  .side-hero img { position: relative; width: 100%; height: 130px; object-fit: contain; align-self: center; filter: drop-shadow(0 10px 12px rgba(0,0,0,0.6)); }
+  .side-actions { position: relative; grid-column: 1 / -1; display: flex; gap: 8px; }
+  .side-panel .panel { border: 0; background: none; border-bottom: 1px solid var(--panel-line); }
+  .side-panel .panel:last-child { border-bottom: 0; }
+
+  /* Buttons */
+  .button {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 14px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--panel-line);
+    color: var(--text);
+    font: inherit; font-size: 14px;
+    cursor: pointer;
+  }
+  .button:hover { background: rgba(255,255,255,0.14); }
+  .button kbd { font: inherit; font-size: 12px; color: var(--muted); border: 1px solid var(--panel-line); padding: 0 5px; }
+
+  .chips { display: flex; gap: 2px; flex-wrap: wrap; }
+  .chip {
+    padding: 4px 12px;
+    background: rgba(255,255,255,0.05);
+    color: var(--muted);
+    border: 0;
+    font-family: "Barlow Condensed", sans-serif;
+    font-size: 15px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+  }
+  .chip.active { background: var(--text); color: #15191d; }
+
+  /* ---------- Panels: chart and chain (used on the home page and in the inspect view) ---------- */
+  .panel { background: var(--panel); border: 1px solid var(--panel-line); padding: 14px 16px; min-width: 0; }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .panel-head h3 { margin: 0; font-size: 17px; font-weight: 600; }
+
+  /* The chart box. The legend shows the values under the crosshair, like a trading chart. */
+  .chart-box { position: relative; height: 230px; }
+  .chart-legend {
+    position: absolute; top: 4px; left: 6px; z-index: 2;
+    display: flex; gap: 12px;
+    font-size: 13px; font-variant-numeric: tabular-nums;
+    color: var(--muted); pointer-events: none;
+  }
+  .chart-legend b { color: var(--text); font-weight: 600; }
+
+  .chain { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+  .chain th {
+    font-family: "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); font-weight: 500; font-size: 13px;
+    padding: 4px 8px; border-bottom: 1px solid var(--panel-line);
+  }
+  .chain td { padding: 5px 8px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .chain .call { text-align: right; }
+  .chain .put { text-align: left; }
+  .chain .strike {
+    text-align: center; width: 120px;
+    font-family: "Barlow Condensed", sans-serif; font-size: 17px; font-weight: 600;
+    background: rgba(255,255,255,0.04);
+  }
+  .chain .strike small { color: var(--muted); font-size: 12px; font-weight: 500; margin-left: 6px; }
+  .chain .delta { color: var(--muted); font-size: 13px; }
+  .chain tr.itm-call .call { background: rgba(95, 208, 104, 0.07); }
+  .chain tr.itm-put .put { background: rgba(236, 90, 80, 0.07); }
+  .chain tr.spot-line td { padding: 0; height: 2px; background: var(--text); }
+  .note { color: var(--dim); font-size: 13px; margin-top: 8px; }
+  .chain th[title] { cursor: help; text-decoration: underline dotted rgba(255,255,255,0.25); text-underline-offset: 3px; }
+  .chain-scroll { overflow-x: auto; }
+  .chain.detailed { min-width: 1150px; }
+  .chain .group-row th {
+    padding: 6px 8px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-align: center;
+    border-bottom: 0;
+  }
+  .chain .group-row .side-calls { background: rgba(95, 208, 104, 0.16); border-top: 2px solid var(--up); }
+  .chain .group-row .side-puts { background: rgba(236, 90, 80, 0.16); border-top: 2px solid var(--down); }
+  .chain .group-row .side-mid { background: none; }
+  .chain.detailed td.dim { color: var(--muted); }
+  .chain.detailed td.price { font-weight: 600; }
+  .chain.detailed td.greek { color: var(--muted); font-size: 14px; }
+  .empty {
+    display: grid; place-items: center; height: 190px;
+    border: 1px dashed var(--panel-line); color: var(--muted); text-align: center;
+  }
+  .empty b { display: block; color: var(--text); font-family: "Barlow Condensed", sans-serif; font-size: 22px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  /* ---------- Full-screen inspect view (scroll layout) ----------
+     First screen: the skin, large, to inspect it.
+     Scroll down: a big price chart, then the options chain. */
+  .inspect {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: none;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    background: rgba(6, 8, 10, 0.80);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    animation: fade-in 0.18s ease-out;
+  }
+  .inspect.open { display: block; }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+  .glow {
+    position: absolute;
+    left: 50%; top: 50vh;
+    width: 60vw; height: 55vh;
+    transform: translate(-50%, -50%);
+    opacity: 0.28;
+    filter: blur(80px);
+    pointer-events: none;
+  }
+
+  .first-screen { position: relative; height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .inspect-head { position: relative; display: flex; align-items: flex-start; gap: 20px; padding: 20px 28px 0; }
+  .inspect-head .title { flex: 1; min-width: 0; }
+  .inspect-head .grade { font-size: 15px; font-weight: 600; }
+  .inspect-head h1 { margin: 2px 0 0; font-family: "Barlow Condensed", sans-serif; font-size: 40px; font-weight: 600; line-height: 1; }
+  .inspect-head .sub { color: var(--muted); font-size: 15px; margin-top: 4px; }
+  .inspect-head .price { text-align: right; }
+  .inspect-head .price b { display: block; font-family: "Barlow Condensed", sans-serif; font-size: 40px; font-weight: 600; line-height: 1; }
+  .inspect-head .price small { font-size: 15px; }
+
+  /* The image sits in a fixed box, so it can never push into the panels. */
+  .stage { position: relative; min-height: 0; overflow: hidden; }
+  .stage img {
+    position: absolute;
+    inset: 12px 90px 26px;
+    width: calc(100% - 180px);
+    height: calc(100% - 38px);
+    object-fit: contain;
+    filter: drop-shadow(0 30px 34px rgba(0,0,0,0.7));
+    animation: rise 0.25s ease-out;
+  }
+  @keyframes rise { from { transform: translateY(14px) scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
+  .arrow {
+    position: absolute; top: 50%; transform: translateY(-50%); z-index: 1;
+    width: 48px; height: 48px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--panel-line);
+    color: var(--text);
+    font-size: 24px;
+    cursor: pointer;
+  }
+  .arrow:hover { background: rgba(255,255,255,0.14); }
+  .arrow.prev { left: 24px; }
+  .arrow.next { right: 24px; }
+  .counter { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 13px; }
+
+  .scroll-hint {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding-bottom: 18px;
+    color: var(--muted); font-size: 14px;
+    background: none; border: 0; cursor: pointer;
+    animation: bob 1.6s ease-in-out infinite;
+  }
+  .scroll-hint:hover { color: var(--text); }
+  @keyframes bob { 50% { transform: translateY(5px); } }
+
+  .inspect-sections {
+    position: relative;
+    display: flex; flex-direction: column; gap: 18px;
+    max-width: 1400px; margin: 0 auto; padding: 8px 28px 48px;
+  }
+  .inspect .chart-box { height: 460px; }
+  .inspect .chain { font-size: 16px; }
+  .inspect .chain td { padding: 8px 10px; }
+  .coming-soon { color: var(--dim); font-size: 13px; margin-top: 4px; }
+
+  /* The close button stays in the corner while you scroll. */
+  .close-fixed { position: fixed; top: 18px; right: 28px; z-index: 12; }
+
+  /* ---------- Small screens ---------- */
+  @media (max-width: 1250px) {
+    .home.view-split { grid-template-columns: minmax(0, 1fr) 440px; }
+    .view-split .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 860px) {
+    .topbar { padding: 0 16px; gap: 12px; overflow-x: auto; }
+    .status { display: none; }
+    .page { padding: 16px; }
+    .home.view-split { grid-template-columns: 1fr; }
+    .side-panel { position: static; }
+    .grid, .view-split .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .first-screen { height: auto; }
+    .inspect-head { flex-wrap: wrap; padding: 16px 16px 0; }
+    .inspect-head h1, .inspect-head .price b { font-size: 30px; }
+    .stage { height: 260px; }
+    .stage img { inset: 8px 56px 24px; width: calc(100% - 112px); height: calc(100% - 32px); }
+    .arrow { width: 38px; height: 38px; }
+    .arrow.prev { left: 8px; }
+    .arrow.next { right: 8px; }
+    .inspect-sections { padding: 8px 16px 32px; }
+    .inspect .chart-box { height: 320px; }
+    .close-fixed { top: 10px; right: 12px; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="logo"><span class="logo-mark"></span>SKIN STREET</div>
+    <nav class="tabs">
+      <button class="tab caps active" data-list="hot">Hot</button>
+      <button class="tab caps" data-list="popular">Popular</button>
+      <span class="tab caps disabled">Watchlist</span>
+    </nav>
+    <div class="status"><span class="dot"></span>Steam prices · updated Nov 30</div>
+  </header>
+
+  <main class="page">
+    <div class="section-head">
+      <h2 class="caps" id="list-title"></h2>
+      <div class="right">
+        <span>Page 1 of 10</span>
+        <div class="chips" id="view-chips"></div>
+      </div>
+    </div>
+    <div class="home" id="home">
+      <section>
+        <div class="grid" id="grid"></div>
+        <div class="pager" id="pager"></div>
+      </section>
+      <aside class="side-panel" id="side-panel"></aside>
+    </div>
+  </main>
+
+  <!-- The full-screen inspect view. It opens over the home page. -->
+  <section class="inspect" id="inspect" aria-modal="true" role="dialog"></section>
+
+<script src="data.js"></script>
+<script src="helpers.js"></script>
+<script>
+  // What the user picked.
+  //   view: "split" shows the grid and a detail panel; "grid" shows only the grid
+  //   selectedIndex: the item in the detail panel
+  //   inspectOpen: true when the full-screen view is open
+  const state = {
+    list: "hot",
+    view: "split",
+    selectedIndex: 0,
+    inspectOpen: false,
+    range: 90,
+    expiry: 30,
+  };
+
+  // The charts that are on the page now, so we can remove them before we draw new ones.
+  let liveCharts = [];
+
+  // The items in the current tab.
+  function currentItems() {
+    return MOCK[state.list];
+  }
+
+  // The full data of the selected item: details, prices, and chains.
+  function selectedDetail() {
+    const listItem = currentItems()[state.selectedIndex];
+    return MOCK.details[listItem.id];
+  }
+
+  // ---------- Price changes ----------
+
+  // The change from the day before to the last day, as a percent.
+  function oneDayChange(prices) {
+    const last = Number(prices[prices.length - 1].median_price);
+    const before = Number(prices[prices.length - 2].median_price);
+    return ((last - before) / before) * 100;
+  }
+
+  // A ticker badge such as "▲ 2.3%" in green, or "▼ 1.1%" in red.
+  function changeBadge(percent, label) {
+    const direction = percent >= 0 ? "up" : "down";
+    const arrow = percent >= 0 ? "▲" : "▼";
+    const suffix = label ? " " + label : "";
+    return `<span class="badge ${direction}">${arrow} ${Math.abs(percent).toFixed(1)}%${suffix}</span>`;
+  }
+
+  // ---------- Charts ----------
+
+  // Draw a trading-style chart in one box: price area, volume bars, axes, and a crosshair legend.
+  function mountChart(box, prices, color) {
+    const legend = box.querySelector(".chart-legend");
+    const chart = LightweightCharts.createChart(box, {
+      autoSize: true,
+      layout: {
+        background: { type: "solid", color: "transparent" },
+        textColor: "#8b959e",
+        fontFamily: "Barlow, sans-serif",
+        fontSize: 12,
+      },
+      grid: {
+        vertLines: { color: "rgba(255,255,255,0.04)" },
+        horzLines: { color: "rgba(255,255,255,0.05)" },
+      },
+      rightPriceScale: { borderColor: "rgba(255,255,255,0.10)", scaleMargins: { top: 0.12, bottom: 0.25 } },
+      timeScale: { borderColor: "rgba(255,255,255,0.10)", fixLeftEdge: true, fixRightEdge: true },
+      crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+      handleScroll: false,
+      handleScale: false,
+    });
+
+    // The price line, with a soft fill under it.
+    const priceSeries = chart.addAreaSeries({
+      lineColor: color,
+      topColor: color + "40",
+      bottomColor: color + "00",
+      lineWidth: 2,
+      priceFormat: { type: "price", precision: 2, minMove: 0.01 },
+    });
+
+    // The volume bars, on their own scale at the bottom of the chart.
+    const volumeSeries = chart.addHistogramSeries({
+      priceScaleId: "volume",
+      priceFormat: { type: "volume" },
+      color: "rgba(139,149,158,0.35)",
+    });
+    chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+
+    const priceData = [];
+    const volumeData = [];
+    for (const point of prices) {
+      priceData.push({ time: point.date, value: Number(point.median_price) });
+      volumeData.push({ time: point.date, value: point.volume });
+    }
+    priceSeries.setData(priceData);
+    volumeSeries.setData(volumeData);
+    chart.timeScale().fitContent();
+
+    // Show the values for the day under the crosshair. With no crosshair, show the last day.
+    function showLegend(index) {
+      const point = prices[index];
+      legend.innerHTML = `<span>${point.date}</span><span>Price <b>${money(point.median_price)}</b></span><span>Volume <b>${point.volume.toLocaleString()}</b></span>`;
+    }
+    showLegend(prices.length - 1);
+    chart.subscribeCrosshairMove(function (param) {
+      if (!param.time) {
+        showLegend(prices.length - 1);
+        return;
+      }
+      for (let index = 0; index < prices.length; index++) {
+        if (prices[index].date === param.time) {
+          showLegend(index);
+          return;
+        }
+      }
+    });
+
+    liveCharts.push(chart);
+  }
+
+  // Remove all charts that are on the page now.
+  function removeCharts() {
+    for (const chart of liveCharts) {
+      chart.remove();
+    }
+    liveCharts = [];
+  }
+
+  // Draw a chart in every empty chart box on the page.
+  function mountAllCharts() {
+    removeCharts();
+    const detail = selectedDetail();
+    const prices = lastDays(detail.prices, state.range);
+    const color = rarityColor(detail.item.rarity);
+    for (const box of document.querySelectorAll(".chart-box")) {
+      mountChart(box, prices, color);
+    }
+  }
+
+  // ---------- Shared panels ----------
+
+  // Buttons for the chart range: 7D, 30D, 90D, 365D.
+  function rangeChips() {
+    let html = "";
+    for (const days of [7, 30, 90, 365]) {
+      const active = days === state.range ? "active" : "";
+      html += `<button class="chip ${active}" data-range="${days}">${days}D</button>`;
+    }
+    return html;
+  }
+
+  // Buttons for the expiry: 7, 30, 90 days.
+  function expiryChips() {
+    let html = "";
+    for (const days of [7, 30, 90]) {
+      const active = days === state.expiry ? "active" : "";
+      html += `<button class="chip ${active}" data-expiry="${days}">${days} days</button>`;
+    }
+    return html;
+  }
+
+  // The price history panel. The chart itself is drawn later, by mountAllCharts.
+  function chartPanelHtml() {
+    return `
+      <div class="panel">
+        <div class="panel-head"><h3 class="caps">Price history</h3><div class="chips">${rangeChips()}</div></div>
+        <div class="chart-box"><div class="chart-legend"></div></div>
+      </div>`;
+  }
+
+  // A percent with no decimals, for example 0.365 becomes "37%".
+  function percent(value) {
+    return Math.round(Number(value) * 100) + "%";
+  }
+
+  // A small money value with a sign, for example -0.0363 becomes "-$0.036".
+  function smallMoney(value) {
+    const number = Number(value);
+    const sign = number < 0 ? "-" : "+";
+    return sign + "$" + Math.abs(number).toFixed(3);
+  }
+
+  // How many strikes the preview shows.
+  const PREVIEW_STRIKES = 6;
+
+  // Keep the rows whose strikes are nearest the spot, still in order from low to high.
+  function nearestRows(rows, spot, count) {
+    // Sort a copy by distance from the spot, and keep the nearest ones.
+    const byDistance = rows.slice();
+    byDistance.sort(function (a, b) {
+      return Math.abs(a.strike - spot) - Math.abs(b.strike - spot);
+    });
+    const nearest = byDistance.slice(0, count);
+
+    // Put them back in strike order.
+    nearest.sort(function (a, b) {
+      return a.strike - b.strike;
+    });
+    return nearest;
+  }
+
+  // The simple chain rows for the preview: price and delta on each side.
+  function simpleRow(row) {
+    return `
+      <td class="call">${money(row.call_price)}</td>
+      <td class="call delta">${signed(row.call_delta)}</td>
+      <td class="strike">${money(row.strike)}</td>
+      <td class="put delta">${signed(row.put_delta)}</td>
+      <td class="put">${money(row.put_price)}</td>`;
+  }
+
+  // The detailed chain rows for the inspect view.
+  // Each side has its own Greeks, mirrored around the strike, like a broker's options board.
+  function detailedRow(row) {
+    return `
+      <td class="call dim">${percent(row.call_chance_itm)}</td>
+      <td class="call dim">${money(row.call_breakeven)}</td>
+      <td class="call greek">${smallMoney(row.vega)}</td>
+      <td class="call greek">${smallMoney(row.call_theta)}</td>
+      <td class="call greek">${Number(row.gamma).toFixed(3)}</td>
+      <td class="call delta">${signed(row.call_delta)}</td>
+      <td class="call price">${money(row.call_price)}</td>
+      <td class="strike">${money(row.strike)}</td>
+      <td class="put price">${money(row.put_price)}</td>
+      <td class="put delta">${signed(row.put_delta)}</td>
+      <td class="put greek">${Number(row.gamma).toFixed(3)}</td>
+      <td class="put greek">${smallMoney(row.put_theta)}</td>
+      <td class="put greek">${smallMoney(row.vega)}</td>
+      <td class="put dim">${money(row.put_breakeven)}</td>
+      <td class="put dim">${percent(row.put_chance_itm)}</td>`;
+  }
+
+  // The column headers. Each header has a tooltip that says what the column means.
+  function chainHeader(detailed) {
+    if (!detailed) {
+      return `
+        <tr class="group-row">
+          <th colspan="2" class="side-calls">Calls</th>
+          <th class="side-mid"></th>
+          <th colspan="2" class="side-puts">Puts</th>
+        </tr>
+        <tr>
+          <th class="call">Price</th>
+          <th class="call" title="How much the option moves when the skin moves $1">Delta</th>
+          <th>Strike</th>
+          <th class="put" title="How much the option moves when the skin moves $1">Delta</th>
+          <th class="put">Price</th>
+        </tr>`;
+    }
+    // Tooltips for each column.
+    const tips = {
+      chance: "The model's chance that the option has value at expiry",
+      breakeven: "The skin price where the buyer makes back the cost",
+      vega: "The change in value when volatility goes up 1 point",
+      theta: "The value the option loses each day",
+      gamma: "How much delta changes when the skin moves $1",
+      delta: "How much the option moves when the skin moves $1",
+    };
+    return `
+      <tr class="group-row">
+        <th colspan="7" class="side-calls">Calls</th>
+        <th class="side-mid"></th>
+        <th colspan="7" class="side-puts">Puts</th>
+      </tr>
+      <tr>
+        <th class="call" title="${tips.chance}">Chance ITM</th>
+        <th class="call" title="${tips.breakeven}">Breakeven</th>
+        <th class="call" title="${tips.vega}">Vega</th>
+        <th class="call" title="${tips.theta}">Theta</th>
+        <th class="call" title="${tips.gamma}">Gamma</th>
+        <th class="call" title="${tips.delta}">Delta</th>
+        <th class="call">Price</th>
+        <th>Strike</th>
+        <th class="put">Price</th>
+        <th class="put" title="${tips.delta}">Delta</th>
+        <th class="put" title="${tips.gamma}">Gamma</th>
+        <th class="put" title="${tips.theta}">Theta</th>
+        <th class="put" title="${tips.vega}">Vega</th>
+        <th class="put" title="${tips.breakeven}">Breakeven</th>
+        <th class="put" title="${tips.chance}">Chance ITM</th>
+      </tr>`;
+  }
+
+  // The options chain panel, or "Not enough data".
+  // detailed = false: the short chain for the preview. detailed = true: all columns, for the inspect view.
+  function chainPanelHtml(detailed) {
+    const chain = selectedDetail().chains[state.expiry];
+    let body = "";
+
+    if (!chain.enough_data) {
+      body = `<div class="empty"><div><b>Not enough data</b>${chain.reason}</div></div>`;
+    } else {
+      let columnCount = 5;
+      if (detailed) {
+        columnCount = 15;
+      }
+
+      // The preview shows only the 6 strikes nearest the spot. The inspect view shows all of them.
+      let chainRows = chain.rows;
+      if (!detailed) {
+        chainRows = nearestRows(chain.rows, chain.spot, PREVIEW_STRIKES);
+      }
+
+      let rows = "";
+      let spotLineDone = false;
+      for (const row of chainRows) {
+        // A white line marks where the spot price sits between the strikes.
+        if (!spotLineDone && row.strike > chain.spot) {
+          rows += `<tr class="spot-line"><td colspan="${columnCount}"></td></tr>`;
+          spotLineDone = true;
+        }
+        const rowClass = row.strike < chain.spot ? "itm-call" : "itm-put";
+        let cells = simpleRow(row);
+        if (detailed) {
+          cells = detailedRow(row);
+        }
+        rows += `<tr class="${rowClass}">${cells}</tr>`;
+      }
+
+      let tableClass = "chain";
+      if (detailed) {
+        tableClass = "chain detailed";
+      }
+      body = `
+        <div class="chain-scroll">
+          <table class="${tableClass}">
+            <thead>${chainHeader(detailed)}</thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <div class="note">Model price · σ ${(chain.volatility * 100).toFixed(0)}% · r = 0</div>`;
+    }
+
+    return `
+      <div class="panel">
+        <div class="panel-head"><h3 class="caps">Options chain</h3><div class="chips">${expiryChips()}</div></div>
+        ${body}
+      </div>`;
+  }
+
+  // ---------- Home page ----------
+
+  // Draw the view buttons: Split or Grid.
+  function renderViewChips() {
+    let html = "";
+    const views = [{ key: "split", label: "Split" }, { key: "grid", label: "Grid" }];
+    for (const view of views) {
+      const active = view.key === state.view ? "active" : "";
+      html += `<button class="chip ${active}" data-view="${view.key}">${view.label}</button>`;
+    }
+    document.getElementById("view-chips").innerHTML = html;
+    document.getElementById("home").className = "home view-" + state.view;
+  }
+
+  // Draw the tiles for the current tab.
+  function renderGrid() {
+    let html = "";
+    const items = currentItems();
+    for (let index = 0; index < items.length; index++) {
+      const item = items[index];
+      const name = splitName(item.market_hash_name);
+      const prices = MOCK.details[item.id].prices;
+      const selected = state.view === "split" && index === state.selectedIndex ? "selected" : "";
+      html += `
+        <button class="tile ${selected}" data-pick="${index}">
+          <div class="tile-top">
+            <span class="rank caps">#${item.rank}</span>
+            ${changeBadge(oneDayChange(prices))}
+          </div>
+          <img src="${item.image_url}" alt="">
+          <div class="weapon">${name.weapon}</div>
+          <div class="skin">${name.skin}</div>
+          <div class="price-row"><span class="wear">${name.wear}</span><b>${money(item.price)}</b></div>
+          <div class="sold">${item.sales_7d.toLocaleString()} sold in 7 days</div>
+          <span class="stripe" style="background:${rarityColor(item.rarity)}"></span>
+        </button>`;
+    }
+    document.getElementById("grid").innerHTML = html;
+
+    let pager = "";
+    for (let page = 1; page <= 10; page++) {
+      pager += `<button class="${page === 1 ? "active" : ""}">${page}</button>`;
+    }
+    document.getElementById("pager").innerHTML = pager;
+
+    const titles = { hot: "Hot · most sales in 7 days", popular: "Popular · skins everyone knows" };
+    document.getElementById("list-title").textContent = titles[state.list];
+  }
+
+  // Draw the detail panel on the right side of the home page.
+  function renderSidePanel() {
+    const panel = document.getElementById("side-panel");
+    if (state.view !== "split") {
+      panel.innerHTML = "";
+      return;
+    }
+
+    const detail = selectedDetail();
+    const item = detail.item;
+    const name = splitName(item.market_hash_name);
+    const color = rarityColor(item.rarity);
+    const spot = Number(detail.prices[detail.prices.length - 1].median_price);
+    const collection = item.collection ? " · " + item.collection : "";
+
+    panel.innerHTML = `
+      <div class="side-hero">
+        <div class="glow-small" style="background:${color}"></div>
+        <div>
+          <div class="grade caps" style="color:${color}">${item.rarity}</div>
+          <h3>${name.weapon} | ${name.skin}</h3>
+          <div class="sub">${name.wear}${collection}</div>
+          <div class="price-line"><b>${money(spot)}</b>${changeBadge(oneDayChange(detail.prices), "1D")}</div>
+        </div>
+        <img src="${item.image_url}" alt="">
+        <div class="side-actions">
+          <button class="button" data-inspect="1">⤢ Inspect full screen</button>
+        </div>
+      </div>
+      ${chartPanelHtml()}
+      ${chainPanelHtml()}`;
+  }
+
+  // Draw the whole home page.
+  function renderHome() {
+    renderViewChips();
+    renderGrid();
+    renderSidePanel();
+    if (!state.inspectOpen) {
+      mountAllCharts();
+    }
+  }
+
+  // ---------- Full-screen inspect view ----------
+
+  // Draw the full-screen view for the selected item.
+  function renderInspect() {
+    const items = currentItems();
+    const detail = selectedDetail();
+    const item = detail.item;
+    const name = splitName(item.market_hash_name);
+    const color = rarityColor(item.rarity);
+    const spot = Number(detail.prices[detail.prices.length - 1].median_price);
+    const collection = item.collection ? " · " + item.collection : "";
+
+    const inspect = document.getElementById("inspect");
+    inspect.className = "inspect open";
+    inspect.innerHTML = `
+      <button class="button close-fixed" data-close="1">✕ Close <kbd>Esc</kbd></button>
+
+      <div class="first-screen">
+        <div class="glow" style="background:${color}"></div>
+
+        <div class="inspect-head">
+          <div class="title">
+            <div class="grade caps" style="color:${color}">${item.rarity}</div>
+            <h1>${name.weapon} | ${name.skin}</h1>
+            <div class="sub">${name.wear}${collection}</div>
+          </div>
+          <div class="price" style="margin-right: 140px;">
+            <b>${money(spot)}</b>
+            ${changeBadge(oneDayChange(detail.prices), "1D")}
+          </div>
+        </div>
+
+        <div class="stage">
+          <button class="arrow prev" data-step="-1" aria-label="Previous item">‹</button>
+          <img src="${item.image_url}" alt="${item.market_hash_name}">
+          <button class="arrow next" data-step="1" aria-label="Next item">›</button>
+          <span class="counter caps">${state.selectedIndex + 1} / ${items.length} · ← → to browse</span>
+        </div>
+
+        <button class="scroll-hint caps" data-scroll-down="1">Prices and options<span>↓</span></button>
+      </div>
+
+      <div class="inspect-sections" id="inspect-sections">
+        ${chartPanelHtml()}
+        ${chainPanelHtml(true)}
+      </div>`;
+
+    mountAllCharts();
+  }
+
+  // Open the full-screen view.
+  function openInspect() {
+    state.inspectOpen = true;
+    document.getElementById("side-panel").innerHTML = "";
+    document.body.classList.add("inspecting");
+    renderInspect();
+    document.getElementById("inspect").scrollTop = 0;
+  }
+
+  // Close the full-screen view and go back to the home page.
+  function closeInspect() {
+    state.inspectOpen = false;
+    const inspect = document.getElementById("inspect");
+    inspect.className = "inspect";
+    inspect.innerHTML = "";
+    document.body.classList.remove("inspecting");
+    renderHome();
+  }
+
+  // Move to the previous or next item, and wrap around at the ends.
+  function stepItem(step) {
+    const count = currentItems().length;
+    state.selectedIndex = (state.selectedIndex + step + count) % count;
+    redraw();
+  }
+
+  // Draw again whatever is on screen now.
+  function redraw() {
+    if (state.inspectOpen) {
+      renderInspect();
+    } else {
+      renderHome();
+    }
+  }
+
+  // ---------- Clicks and keys ----------
+
+  document.addEventListener("click", function (event) {
+    const target = event.target.closest("button");
+    if (!target) return;
+
+    // A tab: Hot or Popular.
+    if (target.dataset.list) {
+      state.list = target.dataset.list;
+      state.selectedIndex = 0;
+      for (const tab of document.querySelectorAll(".tab[data-list]")) {
+        tab.classList.toggle("active", tab === target);
+      }
+      renderHome();
+    }
+
+    // A tile. In split view, it fills the detail panel. In grid view, it opens full screen.
+    if (target.dataset.pick) {
+      state.selectedIndex = Number(target.dataset.pick);
+      if (state.view === "split") {
+        renderHome();
+      } else {
+        openInspect();
+      }
+    }
+
+    if (target.dataset.view) {
+      state.view = target.dataset.view;
+      renderHome();
+    }
+    if (target.dataset.inspect) {
+      openInspect();
+    }
+    if (target.dataset.scrollDown) {
+      document.getElementById("inspect-sections").scrollIntoView();
+    }
+    if (target.dataset.close) {
+      closeInspect();
+    }
+    if (target.dataset.step) {
+      stepItem(Number(target.dataset.step));
+    }
+    if (target.dataset.range) {
+      state.range = Number(target.dataset.range);
+      redraw();
+    }
+    if (target.dataset.expiry) {
+      state.expiry = Number(target.dataset.expiry);
+      redraw();
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (!state.inspectOpen) return;
+    if (event.key === "Escape") closeInspect();
+    if (event.key === "ArrowLeft") stepItem(-1);
+    if (event.key === "ArrowRight") stepItem(1);
+  });
+
+  renderHome();
+</script>
+</body>
+</html>

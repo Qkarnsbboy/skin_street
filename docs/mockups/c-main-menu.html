@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skin Street · Mockup C · Main Menu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@400;500;600;700;800&family=Saira:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Mockup C: the main menu. A dusty, warm backdrop, a big left menu, and see-through black panels. */
+  :root {
+    --orange: #ff9b26;
+    --orange-dim: rgba(255, 155, 38, 0.18);
+    --panel: rgba(8, 9, 10, 0.62);
+    --line: rgba(255, 255, 255, 0.09);
+    --text: #f1ede6;
+    --muted: #a59c8f;
+    --dim: #6d665c;
+    --up: #8fd16b;
+    --down: #ef5b4c;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    font-family: "Saira", sans-serif;
+    background-color: #17130f;
+    background-image:
+      radial-gradient(ellipse 70% 50% at 75% 30%, rgba(214, 150, 80, 0.35), transparent 70%),
+      radial-gradient(ellipse 60% 60% at 20% 90%, rgba(120, 80, 40, 0.35), transparent 70%),
+      linear-gradient(160deg, #3a2c1d 0%, #1d1610 55%, #0c0a08 100%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+
+  /* Dust grain on top of the backdrop. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.22;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.5'/></svg>");
+  }
+
+  .caps {
+    font-family: "Saira Condensed", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .shell {
+    position: relative;
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  /* Left menu */
+  .menu {
+    padding: 34px 0 24px;
+    background: linear-gradient(90deg, rgba(0,0,0,0.75), rgba(0,0,0,0.35));
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+  }
+  .brand { padding: 0 26px 30px; }
+  .brand b { display: block; font-family: "Saira Condensed", sans-serif; font-size: 34px; font-weight: 800; line-height: 0.9; letter-spacing: 0.02em; }
+  .brand b span { color: var(--orange); }
+  .brand small { color: var(--muted); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; }
+
+  .menu button {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 9px 26px;
+    text-align: left;
+    background: none;
+    border: 0;
+    color: var(--muted);
+    font-family: "Saira Condensed", sans-serif;
+    font-size: 24px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+  }
+  .menu button:hover { color: var(--text); background: linear-gradient(90deg, rgba(255,155,38,0.12), transparent); }
+  .menu button.active { color: var(--text); }
+  .menu button.active::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 8px; bottom: 8px;
+    width: 4px;
+    background: var(--orange);
+  }
+  .menu .spacer { flex: 1; }
+  .menu .foot { padding: 0 26px; color: var(--dim); font-size: 12px; }
+
+  /* Main area */
+  .main { padding: 28px 34px 34px; min-width: 0; }
+
+  .ticker {
+    display: flex;
+    gap: 28px;
+    padding: 8px 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    margin-bottom: 22px;
+  }
+  .ticker b { color: var(--text); font-weight: 500; }
+
+  /* Hero: the selected item */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 22px;
+    margin-bottom: 22px;
+  }
+  .hero-art { position: relative; min-height: 320px; }
+  .hero-art img {
+    position: absolute;
+    inset: 20px 0 0;
+    margin: auto;
+    width: 100%;
+    max-width: 560px;
+    filter: drop-shadow(0 30px 30px rgba(0,0,0,0.7));
+  }
+  .hero-art .grade { color: var(--orange); font-size: 15px; font-weight: 600; }
+  .hero-art h1 { margin: 0; font-family: "Saira Condensed", sans-serif; font-size: 56px; font-weight: 800; line-height: 0.95; text-transform: uppercase; }
+  .hero-art .sub { color: var(--muted); }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(4px); }
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-head h3 { margin: 0; font-size: 18px; font-weight: 600; }
+  .panel-body { padding: 14px; }
+
+  .price-big { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .price-big b { font-family: "Saira Condensed", sans-serif; font-size: 44px; font-weight: 700; }
+
+  .pills { display: flex; gap: 4px; }
+  .pill {
+    padding: 3px 10px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--muted);
+    font-family: "Saira Condensed", sans-serif;
+    font-size: 15px;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+  }
+  .pill.active { border-color: var(--orange); color: var(--orange); background: var(--orange-dim); }
+
+  .chart { height: 150px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 12px; background: var(--line); }
+  .stats div { background: rgba(0,0,0,0.35); padding: 8px 10px; }
+  .stats small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; }
+  .stats b { font-family: "Saira Condensed", sans-serif; font-size: 20px; font-weight: 600; }
+
+  /* Chain */
+  .chain { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .chain th { color: var(--muted); font-weight: 500; font-size: 13px; padding: 6px 10px; }
+  .chain td { padding: 9px 10px; border-top: 1px solid var(--line); }
+  .chain .call { text-align: right; }
+  .chain .strike { text-align: center; font-family: "Saira Condensed", sans-serif; font-size: 18px; font-weight: 600; }
+  .chain .strike small { color: var(--muted); font-size: 12px; margin-left: 6px; font-family: "Saira", sans-serif; }
+  .chain .delta { color: var(--muted); font-size: 13px; }
+  .chain tbody tr:hover td { background: var(--orange-dim); }
+  .chain tr.spot td { padding: 0; height: 0; border-top: 2px solid var(--orange); }
+  .note { color: var(--dim); font-size: 12px; padding: 0 14px 12px; }
+
+  /* Item row: cards like a loadout strip */
+  .strip-head { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0 10px; }
+  .strip-head h2 { margin: 0; font-size: 24px; font-weight: 700; }
+  .strip-head span { color: var(--muted); font-size: 13px; }
+  .strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .card {
+    position: relative;
+    padding: 10px 12px 12px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0.45));
+    border: 1px solid var(--line);
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .card:hover { border-color: var(--orange); }
+  .card.selected { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
+  .card .glow { position: absolute; left: -20%; right: -20%; bottom: -60%; height: 90%; opacity: 0.35; filter: blur(30px); }
+  .card img { position: relative; display: block; width: 100%; height: 86px; object-fit: contain; }
+  .card .name { position: relative; font-family: "Saira Condensed", sans-serif; font-size: 17px; font-weight: 600; line-height: 1.1; margin-top: 6px; }
+  .card .meta { position: relative; display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+  .card .meta b { color: var(--text); font-weight: 500; }
+  .card .num { position: absolute; top: 6px; right: 10px; font-family: "Saira Condensed", sans-serif; font-size: 26px; font-weight: 800; color: rgba(255,255,255,0.12); }
+
+  @media (max-width: 1000px) {
+    .shell { grid-template-columns: 1fr; }
+    .menu { flex-direction: row; flex-wrap: wrap; padding: 12px 8px; align-items: center; }
+    .brand { padding: 0 12px; }
+    .menu button { width: auto; font-size: 18px; padding: 6px 12px; }
+    .menu .spacer, .menu .foot { display: none; }
+    .main { padding: 16px; }
+    .hero { grid-template-columns: 1fr; }
+    .hero-art { min-height: 240px; }
+    .hero-art h1 { font-size: 40px; }
+    .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <nav class="menu">
+      <div class="brand"><b>SKIN<br><span>STREET</span></b><small>Skin options desk</small></div>
+      <button class="active" data-list="hot">Hot</button>
+      <button data-list="popular">Popular</button>
+      <button>Watchlist</button>
+      <button>How it works</button>
+      <div class="spacer"></div>
+      <div class="foot">Steam prices · updated Nov 30<br>Model prices, not offers</div>
+    </nav>
+
+    <main class="main">
+      <div class="ticker" id="ticker"></div>
+      <section class="hero" id="hero"></section>
+      <div class="strip-head"><h2 class="caps" id="strip-title">Hot right now</h2><span>Most sales in 7 days · page 1 of 10</span></div>
+      <section class="strip" id="strip"></section>
+    </main>
+  </div>
+
+<script src="data.js"></script>
+<script src="helpers.js"></script>
+<script>
+  // Which tab, range, and expiry the user picked.
+  const state = { list: "hot", range: 90, expiry: 30 };
+
+  // The scrolling line of prices across the top.
+  function renderTicker() {
+    let html = "";
+    for (const item of MOCK.hot.slice(0, 8)) {
+      const name = splitName(item.market_hash_name);
+      html += `<span>${name.weapon} ${name.skin} ${shortWear(name.wear)} <b>${money(item.price)}</b></span>`;
+    }
+    document.getElementById("ticker").innerHTML = html;
+  }
+
+  // The row of item cards.
+  function renderStrip() {
+    let html = "";
+    for (const item of MOCK[state.list]) {
+      const name = splitName(item.market_hash_name);
+      const color = rarityColor(item.rarity);
+      const selected = item.id === MOCK.item.id ? "selected" : "";
+      html += `
+        <article class="card ${selected}">
+          <div class="glow" style="background:${color}"></div>
+          <span class="num">${item.rank}</span>
+          <img src="${item.image_url}" alt="">
+          <div class="name">${name.weapon} | ${name.skin}</div>
+          <div class="meta"><span>${shortWear(name.wear)} · ${item.sales_7d.toLocaleString()} sold</span><b>${money(item.price)}</b></div>
+        </article>`;
+    }
+    document.getElementById("strip").innerHTML = html;
+    const titles = { hot: "Hot right now", popular: "Popular skins" };
+    document.getElementById("strip-title").textContent = titles[state.list];
+  }
+
+  // The big hero area: item art on the left, price and chain on the right.
+  function renderHero() {
+    const item = MOCK.item;
+    const name = splitName(item.market_hash_name);
+    const points = lastDays(MOCK.prices, state.range);
+    const range = priceRange(points);
+    const change = percentChange(points);
+    const chain = MOCK.chains[state.expiry];
+
+    let rangePills = "";
+    for (const days of [7, 30, 90, 365]) {
+      const active = days === state.range ? "active" : "";
+      rangePills += `<button class="pill ${active}" data-range="${days}">${days}D</button>`;
+    }
+    let expiryPills = "";
+    for (const days of [7, 30, 90]) {
+      const active = days === state.expiry ? "active" : "";
+      expiryPills += `<button class="pill ${active}" data-expiry="${days}">${days}D</button>`;
+    }
+
+    // Chain rows, with an orange line where the spot price sits.
+    let rows = "";
+    let spotDone = false;
+    for (const row of chain.rows) {
+      if (!spotDone && row.strike > chain.spot) {
+        rows += `<tr class="spot"><td colspan="5"></td></tr>`;
+        spotDone = true;
+      }
+      rows += `
+        <tr>
+          <td class="call">${money(row.call_price)}</td>
+          <td class="call delta">${signed(row.call_delta)}</td>
+          <td class="strike">${money(row.strike)}<small>${row.strike_vs_spot}</small></td>
+          <td class="delta">${signed(row.put_delta)}</td>
+          <td>${money(row.put_price)}</td>
+        </tr>`;
+    }
+
+    const changeColor = change >= 0 ? "var(--up)" : "var(--down)";
+    document.getElementById("hero").innerHTML = `
+      <div>
+        <div class="hero-art">
+          <div class="grade caps">${item.rarity} · ${item.collection}</div>
+          <h1>${name.weapon}<br>${name.skin}</h1>
+          <div class="sub">${name.wear}</div>
+          <img src="${item.image_url}" alt="">
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3 class="caps">Price history</h3><div class="pills">${rangePills}</div></div>
+          <div class="panel-body">
+            <div class="price-big"><b>${money(chain.spot)}</b>
+              <span style="color:${changeColor}">${change >= 0 ? "▲" : "▼"} ${Math.abs(change).toFixed(1)}% in ${state.range}D</span></div>
+            <div class="chart">${lineChartSvg(points, { width: 600, height: 150, stroke: "#ff9b26", fill: "rgba(255,155,38,0.10)", grid: "rgba(255,255,255,0.05)" })}</div>
+            <div class="stats">
+              <div><small>Low</small><b>${money(range.low)}</b></div>
+              <div><small>High</small><b>${money(range.high)}</b></div>
+              <div><small>Volatility</small><b>${(chain.volatility * 100).toFixed(0)}%</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="align-self: start;">
+        <div class="panel-head"><h3 class="caps">Options chain</h3><div class="pills">${expiryPills}</div></div>
+        <table class="chain">
+          <thead><tr><th class="call caps">Calls</th><th class="call">Δ</th><th class="caps">Strike</th><th>Δ</th><th class="caps" style="text-align:left">Puts</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="note">Black-Scholes model price · σ from 90 days of 7-day changes · r = 0</div>
+      </div>`;
+  }
+
+  // React to clicks on the menu, range pills, and expiry pills.
+  document.addEventListener("click", function (event) {
+    const target = event.target.closest("button");
+    if (!target) return;
+
+    if (target.dataset.list) {
+      state.list = target.dataset.list;
+      for (const button of document.querySelectorAll(".menu button[data-list]")) {
+        button.classList.toggle("active", button === target);
+      }
+      renderStrip();
+    }
+    if (target.dataset.range) {
+      state.range = Number(target.dataset.range);
+      renderHero();
+    }
+    if (target.dataset.expiry) {
+      state.expiry = Number(target.dataset.expiry);
+      renderHero();
+    }
+  });
+
+  renderTicker();
+  renderHero();
+  renderStrip();
+</script>
+</body>
+</html>

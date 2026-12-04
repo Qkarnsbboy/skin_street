@@ -21,6 +21,9 @@ SKINS_FILE = "skins_not_grouped.json"
 # Each collection lists the skins in it. We use it to find a skin's collection.
 COLLECTIONS_FILE = "collections.json"
 
+# ByMykel puts these under "Rifles". We show them as their own category.
+SNIPER_WEAPONS = {"AWP", "SSG 08", "SCAR-20", "G3SG1"}
+
 # How many rows to save in one insert.
 BATCH_SIZE = 1000
 
@@ -61,6 +64,14 @@ def name_of(value):
     return value.get("name")
 
 
+# The category of one entry: Rifles, Snipers, Pistols, SMGs, Heavy, Knives, Gloves, or Equipment.
+def category_of(entry):
+    weapon = name_of(entry.get("weapon"))
+    if weapon in SNIPER_WEAPONS:
+        return "Snipers"
+    return name_of(entry.get("category"))
+
+
 # Turn one ByMykel entry into one row for the items table.
 def to_item_row(entry, collection_by_skin_id):
     return {
@@ -73,6 +84,7 @@ def to_item_row(entry, collection_by_skin_id):
         "rarity": name_of(entry.get("rarity")),
         "collection": collection_by_skin_id.get(entry["skin_id"]),  # None for knives and gloves
         "image_url": entry.get("image"),
+        "category": category_of(entry),
     }
 
 

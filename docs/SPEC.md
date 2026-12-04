@@ -224,6 +224,20 @@ Not used: Pricempire and SteamApis (paid), and CSFloat (per-copy data, out of sc
 
 ---
 
+### 3.6 Market index (Skin Street 100)
+
+- **Members:** the 100 skins with the most sales in the last 7 days, priced at $10 or more (the same skins as the "Hot" sort).
+- **Start:** 1,000 points, one year ago.
+- **Each day:** the index moves by the average of the members' daily log changes, ln(today ÷ yesterday). Each member has the same weight.
+- **Missing days:** a member with no sale that day keeps its last price.
+- **Why log changes:** the daily median bounces between bid and ask. A plain average of % changes turns that bounce into a small false gain each day. Log changes cancel the bounce.
+- **Known bias:** members are today's hottest skins, chosen after the fact. Skins that dropped out of the market are not in the index.
+- **Skin Street 30 (like the Dow):** the 30 skins with the most dollars traded in 7 days (price × sales), at $10 or more. Price-weighted: each day the index moves by sum(today's prices) ÷ sum(yesterday's prices), so expensive skins move it more.
+- **Skin Composite (like the Nasdaq Composite):** all skins with prices. Each skin is weighted by its average daily sales over the year, so price × sales acts like a company's market value.
+- **Sectors:** the same index for each category, with that category's hottest skins at $10 or more (up to 100).
+- **Breadth:** how many of the 100 members went up, down, or stayed flat on the latest day.
+- **Skin VIX:** the average 90-day volatility (from 7-day changes) of the 100 members, now and 30 days before.
+
 ## 4. Plan
 
 ### 4.1 MVP (smallest version that works end to end)
@@ -326,3 +340,5 @@ Reference UI screenshots from other sites. They show ideas to copy, not exact de
 | 2026-12-03 | List only items priced at $10 or more | Options on very cheap skins (under $1) are not interesting, and their prices round to $0.00. |
 | 2026-12-03 | Add a "Popular" tab with a hand-picked list of famous skins | Players know these names. Rare ones (for example, the Dragon Lore) trade too little for an options chain, but their price charts still work. |
 | 2026-12-03 | Use 15 round-number strikes, not ±5/10/20% | Real options boards use round strikes, such as $28 or $28.50. 15 strikes looks like a broker's default view. |
+| 2026-12-04 | Site pages: Home (market overview), Skins (the grid), Watchlist (later), How it works | Home is like an exchange's front page: index, sectors, movers, heat map. Skins has category, sort, search, and price filters. |
+| 2026-12-04 | Skin Street 100 index, equal weight, average of daily log changes | Each skin counts the same. Log changes stop the bid-ask bounce from adding a false gain. |

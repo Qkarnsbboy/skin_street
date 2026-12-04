@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 
 from dotenv import load_dotenv
-from sqlalchemy import Boolean, Date, ForeignKey, Integer, Numeric, Text, create_engine
+from sqlalchemy import Boolean, Date, ForeignKey, Integer, Numeric, Text, create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # Read settings such as DATABASE_URL from the .env file.
@@ -31,6 +31,7 @@ class Item(Base):
     rarity: Mapped[str | None] = mapped_column(Text)
     collection: Mapped[str | None] = mapped_column(Text)
     image_url: Mapped[str | None] = mapped_column(Text)
+    category: Mapped[str | None] = mapped_column(Text)   # Rifles, Snipers, Pistols, SMGs, Heavy, Knives, Gloves
 
 
 # One row for each item, for each day.
@@ -49,10 +50,15 @@ def get_engine():
     return create_engine(database_url)
 
 
-# Create any tables that do not exist yet.
+# Create any tables that do not exist yet, and add columns that came later.
 def create_tables():
     engine = get_engine()
     Base.metadata.create_all(engine)
+
+    # create_all does not change a table that already exists, so add new columns here.
+    with engine.begin() as connection:
+        connection.execute(text("alter table items add column if not exists category text"))
+
     print("Tables are ready: items, prices")
 
 

@@ -14,9 +14,9 @@ services:
       # The Neon address. Type it in on Render. It has a password, so it is never in this file.
       - key: DATABASE_URL
         sync: false
-      # The website's address, so that browsers may call the API.
+      # The website's addresses, so that browsers may call the API.
       - key: ALLOWED_ORIGINS
-        value: https://skin-street.onrender.com
+        value: https://skinstreet.app,https://www.skinstreet.app,https://skin-street.onrender.com
 
   - type: web
     name: skin-street

@@ -7,6 +7,7 @@ from functools import lru_cache
 
 from dotenv import load_dotenv
 from sqlalchemy import Boolean, Date, ForeignKey, Integer, Numeric, Text, create_engine, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # Read settings such as DATABASE_URL from the .env file.
@@ -43,6 +44,14 @@ class Price(Base):
     date: Mapped[date] = mapped_column(Date, primary_key=True)
     median_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     volume: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+# One prepared API answer. api/prepare_answers.py fills this table every morning.
+class SavedAnswer(Base):
+    __tablename__ = "saved_answers"
+
+    question: Mapped[str] = mapped_column(Text, primary_key=True)
+    answer: Mapped[dict] = mapped_column(JSONB, nullable=False)
 
 
 # Make a database engine from the DATABASE_URL setting.

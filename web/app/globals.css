@@ -48,24 +48,8 @@ a { color: inherit; text-decoration: none; }
   background: linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.25));
   border-bottom: 1px solid var(--panel-line);
 }
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-family: var(--font-caps), sans-serif;
-  font-weight: 700;
-  font-size: 22px;
-  letter-spacing: 0.14em;
-}
-.logo-mark {
-  width: 22px;
-  height: 22px;
-  border: 2px solid var(--text);
-  transform: rotate(45deg);
-  display: grid;
-  place-items: center;
-}
-.logo-mark::after { content: ""; width: 7px; height: 7px; background: #eb4b4b; }
+.logo { display: flex; align-items: center; flex-shrink: 0; }
+.logo-sign { display: block; height: 38px; width: auto; fill: #f4f6f6; font-family: var(--font-sign), sans-serif; font-weight: 700; }
 .tabs { display: flex; gap: 4px; }
 .tab {
   display: flex;
@@ -79,8 +63,13 @@ a { color: inherit; text-decoration: none; }
 .tab:hover { color: var(--text); }
 .tab.active { color: var(--text); border-bottom-color: var(--text); }
 .tab.disabled { color: var(--dim); cursor: default; }
-.status { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--up); box-shadow: 0 0 8px var(--up); }
+.account-link {
+  display: grid; place-items: center; align-self: center; flex-shrink: 0;
+  width: 38px; height: 38px; margin-left: auto;
+  color: var(--muted);
+  border: 1px solid var(--panel-line); border-radius: 50%;
+}
+.account-link:hover { color: var(--text); background: rgba(255,255,255,0.06); }
 
 /* ---------- Home page ---------- */
 .page { max-width: 1600px; margin: 0 auto; padding: 22px 28px 40px; }
@@ -312,7 +301,6 @@ a { color: inherit; text-decoration: none; }
 }
 @media (max-width: 860px) {
   .topbar { padding: 0 16px; gap: 12px; overflow-x: auto; }
-  .status { display: none; }
   .page { padding: 16px; }
   .home.view-split { grid-template-columns: 1fr; }
   .side-panel { position: static; }
@@ -356,7 +344,9 @@ a { color: inherit; text-decoration: none; }
 /* ---------- Text pages ---------- */
 .prose { max-width: 760px; }
 .prose h1 { margin: 6px 0 12px; font-size: 34px; font-weight: 700; }
-.prose h2 { margin: 26px 0 8px; font-size: 20px; font-weight: 600; }
+.prose h2 { margin: 34px 0 8px; font-size: 26px; font-weight: 600; }
+.prose h3 { margin: 22px 0 8px; font-size: 19px; font-weight: 600; }
+.prose p a:not(.button) { color: var(--text); text-decoration: underline; }
 .prose p, .prose li, .prose dd { color: #c3cad0; line-height: 1.55; }
 .prose ul { padding-left: 20px; margin: 0; }
 .prose dl { display: grid; grid-template-columns: 130px 1fr; gap: 6px 16px; margin: 0; }
@@ -504,3 +494,27 @@ a.ticker-entry:hover { background: rgba(255,255,255,0.05); }
 .stat-spark { margin-top: 8px; }
 .stat-spark svg { width: 100%; }
 .index-panel .chips + .index-value { margin-top: 8px; }
+
+/* ---------- News and events: two boxes side by side ---------- */
+.feeds { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+.feed-row { display: flex; align-items: baseline; gap: 14px; padding: 8px 4px; border-top: 1px solid var(--panel-line); }
+a.feed-row:hover { background: rgba(255,255,255,0.04); }
+.feed-date { width: 52px; flex-shrink: 0; color: var(--muted); font-size: 13px; }
+.feed-text { flex: 1; min-width: 0; }
+.feed-text b { font-size: 15px; font-weight: 600; }
+.feed-text small { display: block; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.feed-when { flex-shrink: 0; color: var(--muted); font-size: 13px; }
+.feed-when.live { color: var(--up); font-weight: 600; }
+.feed-empty { padding: 20px 4px; color: var(--muted); }
+.major-tag { margin-left: 8px; padding: 0 6px; background: rgba(228, 174, 57, 0.18); color: #e4ae39; font-size: 12px; }
+@media (max-width: 860px) {
+  .feeds { grid-template-columns: 1fr; }
+}
+/* The page buttons stay at the bottom, so both boxes line up. */
+.feeds .panel { display: flex; flex-direction: column; }
+.feed-pager { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: auto; padding-top: 10px; color: var(--muted); font-size: 13px; }
+.feed-pager .chip:disabled { opacity: 0.35; cursor: default; }
+/* The winner of a past event: a white logo and the team name in bright white. */
+.feed-when { display: inline-flex; align-items: center; gap: 10px; align-self: center; }
+.feed-when.winner { color: var(--text); font-size: 14px; font-weight: 600; }
+.team-logo { width: 28px; height: 24px; object-fit: contain; }

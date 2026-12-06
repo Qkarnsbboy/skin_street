@@ -1,0 +1,20 @@
+[
+  {"name": "StarLadder Budapest Major 2025", "place": "Budapest", "start": "2025-11-24", "end": "2025-12-14", "major": true, "confirmed": true, "winner": "Team Vitality", "url": "https://liquipedia.net/counterstrike/StarLadder/2025/Major"},
+  {"name": "IEM Rio 2026", "place": "Rio de Janeiro", "start": "2026-04-13", "end": "2026-04-19", "major": false, "confirmed": true, "winner": "Team Vitality", "url": "https://liquipedia.net/counterstrike/Intel_Extreme_Masters/2026/Rio"},
+  {"name": "IEM Atlanta 2026", "place": "Atlanta", "start": "2026-05-11", "end": "2026-05-17", "major": false, "confirmed": true, "winner": "Natus Vincere", "url": "https://liquipedia.net/counterstrike/Intel_Extreme_Masters/2026/Atlanta"},
+  {"name": "IEM Cologne Major 2026", "place": "Cologne", "start": "2026-06-02", "end": "2026-06-21", "major": true, "confirmed": true, "winner": "Team Falcons", "url": "https://liquipedia.net/counterstrike/Intel_Extreme_Masters/2026/Cologne"},
+  {"name": "BLAST Bounty Summer 2026", "place": "Malta", "start": "2026-07-30", "end": "2026-08-02", "major": false, "confirmed": true, "winner": "MOUZ", "url": "https://liquipedia.net/counterstrike/BLAST/Bounty/2026/Summer"},
+  {"name": "Esports World Cup 2026", "place": "Paris", "start": "2026-08-12", "end": "2026-08-23", "major": false, "confirmed": true, "winner": "Team Spirit", "url": "https://liquipedia.net/counterstrike/Esports_World_Cup/2026"},
+  {"name": "BLAST Open Fall 2026", "place": "Porto", "start": "2026-08-26", "end": "2026-09-06", "major": false, "confirmed": true, "winner": "Team Spirit", "url": "https://liquipedia.net/counterstrike/BLAST/Open/2026/Fall"},
+  {"name": "PGL Masters Bucharest 2026", "place": "Bucharest", "start": "2026-10-24", "end": "2026-10-31", "major": false, "confirmed": true, "winner": "FURIA", "url": "https://liquipedia.net/counterstrike/PGL/2026/Masters"},
+  {"name": "IEM Beijing 2026", "place": "Beijing", "start": "2026-11-02", "end": "2026-11-08", "major": false, "confirmed": true, "winner": "MOUZ", "url": "https://liquipedia.net/counterstrike/Intel_Extreme_Masters/2026/Beijing"},
+  {"name": "BLAST Rivals Fall 2026", "place": "Hong Kong", "start": "2026-11-11", "end": "2026-11-15", "major": false, "confirmed": true, "winner": "FURIA", "url": "https://liquipedia.net/counterstrike/BLAST/Rivals/2026/Fall"},
+  {"name": "PGL Major Singapore 2026", "place": "Singapore", "start": "2026-11-24", "end": "2026-12-13", "major": true, "confirmed": true, "url": "https://liquipedia.net/counterstrike/PGL/2026/Singapore"},
+  {"name": "BLAST Bounty Winter 2027", "place": "Malta", "start": "2027-01-14", "end": "2027-01-24", "major": false, "confirmed": false, "url": "https://liquipedia.net/counterstrike/BLAST/Bounty/2027/Winter"},
+  {"name": "PGL Bucharest 2027", "place": "Bucharest", "start": "2027-01-17", "end": "2027-01-24", "major": false, "confirmed": true, "url": "https://liquipedia.net/counterstrike/PGL/2027/Bucharest"},
+  {"name": "IEM Kraków 2027", "place": "Kraków", "start": "2027-01-27", "end": "2027-02-07", "major": false, "confirmed": true, "url": "https://liquipedia.net/counterstrike/Intel_Extreme_Masters/2027/Krak%C3%B3w"},
+  {"name": "PGL Cluj-Napoca 2027", "place": "Cluj-Napoca", "start": "2027-02-11", "end": "2027-02-21", "major": false, "confirmed": false, "url": "https://liquipedia.net/counterstrike/PGL/2027/Cluj-Napoca"},
+  {"name": "BLAST Open Spring 2027", "place": "Singapore", "start": "2027-03-19", "end": "2027-03-28", "major": false, "confirmed": false, "url": "https://liquipedia.net/counterstrike/BLAST/Open/2027/Spring"},
+  {"name": "FiRe Major Buenos Aires 2027", "place": "Buenos Aires", "start": "2027-05-31", "end": "2027-06-20", "major": true, "confirmed": false, "url": "https://liquipedia.net/counterstrike/FiReSPORTS/Major/2027/Buenos_Aires"},
+  {"name": "Perfect World Shanghai Major 2027", "place": "Shanghai", "start": "2027-11-22", "end": "2027-12-12", "major": true, "confirmed": false, "url": "https://liquipedia.net/counterstrike/Perfect_World/Major/2027/Shanghai"}
+]

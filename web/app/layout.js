@@ -1,10 +1,11 @@
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import { Barlow, Barlow_Condensed, Overpass } from "next/font/google";
 import { Suspense } from "react";
 import TickerTape from "@/components/TickerTape";
 import TopBar from "@/components/TopBar";
 import "./globals.css";
 
-// The two fonts: Barlow for text, Barlow Condensed for capitals and big numbers.
+// The fonts: Barlow for text, Barlow Condensed for capitals and big numbers,
+// and Overpass, a road-sign font, for the logo.
 const barlow = Barlow({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
@@ -15,6 +16,11 @@ const barlowCondensed = Barlow_Condensed({
   weight: ["400", "500", "600", "700"],
   variable: "--font-caps",
 });
+const overpass = Overpass({
+  subsets: ["latin"],
+  weight: ["700"],
+  variable: "--font-sign",
+});
 
 export const metadata = {
   title: "Skin Street",
@@ -24,7 +30,7 @@ export const metadata = {
 // The frame around every page: the fonts, the top bar, and the ticker tape.
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable}`}>
+    <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable} ${overpass.variable}`}>
       <body>
         {/* The top bar reads the link (for the active tab), so it needs a Suspense wrapper. */}
         <Suspense fallback={<div className="topbar" />}>

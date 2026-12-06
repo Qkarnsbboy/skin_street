@@ -1,8 +1,11 @@
 import { getIndex, getItems, getMarketStats, getSectors, getVix } from "@/lib/api";
 import { DEFAULT_FILTERS, filtersToApi } from "@/lib/marketQuery";
+import { getNews } from "@/lib/news";
+import EventsPanel from "@/components/EventsPanel";
 import HeatMap from "@/components/HeatMap";
 import IndexPanel from "@/components/IndexPanel";
 import MoversPanel from "@/components/MoversPanel";
+import NewsPanel from "@/components/NewsPanel";
 import SectorTable from "@/components/SectorTable";
 import StatCards from "@/components/StatCards";
 
@@ -23,6 +26,9 @@ const MOVERS_FILTERS = {
 const HEATMAP_FILTERS = { ...DEFAULT_FILTERS, sort: "hot" };
 const HEATMAP_SIZE = 100;
 
+// Stories in the news box, over all its pages.
+const NEWS_COUNT = 30;
+
 // Get the first rows of one movers list.
 async function getMovers(filters) {
   const options = filtersToApi(filters);
@@ -37,7 +43,7 @@ export default async function HomePage() {
   const heatmapOptions = filtersToApi(HEATMAP_FILTERS);
   heatmapOptions.page_size = HEATMAP_SIZE;
 
-  const [ss100, ss30, composite, vix, stats, sectorAnswer, gainers, losers, active, heatmapAnswer] = await Promise.all([
+  const [ss100, ss30, composite, vix, stats, sectorAnswer, gainers, losers, active, heatmapAnswer, stories] = await Promise.all([
     getIndex("ss100"),
     getIndex("ss30"),
     getIndex("composite"),
@@ -48,6 +54,7 @@ export default async function HomePage() {
     getMovers(MOVERS_FILTERS.losers),
     getMovers(MOVERS_FILTERS.active),
     getItems(heatmapOptions),
+    getNews(NEWS_COUNT),
   ]);
 
   return (
@@ -64,6 +71,10 @@ export default async function HomePage() {
       </div>
       <div className="overview-full">
         <HeatMap items={heatmapAnswer.items} filters={HEATMAP_FILTERS} />
+      </div>
+      <div className="feeds">
+        <NewsPanel stories={stories} />
+        <EventsPanel />
       </div>
     </main>
   );

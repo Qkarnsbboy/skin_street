@@ -7,8 +7,9 @@ Then open http://localhost:8001/docs to see and try every endpoint.
 """
 
 import math
-from datetime import timedelta
+import os
 import sys
+from datetime import timedelta
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
@@ -20,6 +21,7 @@ PROJECT_FOLDER = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_FOLDER / "collector"))
 sys.path.insert(0, str(PROJECT_FOLDER / "model"))
 
+from api.remember import remember  # noqa: E402
 from db import get_engine  # noqa: E402
 from popular_skins import get_popular_item_names  # noqa: E402
 from market_index import (  # noqa: E402
@@ -51,10 +53,15 @@ CATEGORIES = ["Rifles", "Snipers", "Pistols", "SMGs", "Heavy", "Knives", "Gloves
 
 app = FastAPI(title="Skin Street API")
 
-# Let the website on localhost:3000 (Next.js) call this API.
+# Which websites may call this API. Online, the ALLOWED_ORIGINS setting has the site's address.
+# Use commas for more than one.
+allowed_origins = []
+for origin in os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000").split(","):
+    allowed_origins.append(origin.strip())
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=allowed_origins,
     allow_methods=["GET"],
     allow_headers=["*"],
 )
@@ -70,6 +77,26 @@ def run_query(sql, params=None):
         for row in result.mappings():
             rows.append(dict(row))
         return rows
+
+
+# The market day: the newest day that most skins have a price for.
+# The price service updates each skin on a different day, so the newest days are only partly filled.
+# A day counts when it has at least 80% of the prices of the fullest recent day.
+MARKET_DAY_SQL = """
+    select max(date) as day
+    from (
+        select date, count(*) as skins, max(count(*)) over () as most_skins
+        from prices
+        where date > (select max(date) from prices) - 14
+        group by date
+    ) as recent_days
+    where skins >= most_skins * 0.8
+"""
+
+
+# The newest day that the market numbers may use.
+def market_day():
+    return run_query(MARKET_DAY_SQL)[0]["day"]
 
 
 # Get one item's details, or answer "404 Not Found".
@@ -94,11 +121,11 @@ def get_item_or_404(item_id):
 #   :min_price   only items whose latest price is at least this
 #   :only_names  only these market names (the popular list), or an empty list for all
 #   :min_sales   only items with at least this many sales in the last 7 days
-# "Recent" means the last 100 days before the newest day in the prices table.
+# "Recent" means the last 100 days before the market day.
 # volatility uses the same rule as the model: 90 days of 7-day log returns, times √(365 / 7).
 ITEM_LIST_SQL = """
     with newest as (
-        select max(date) as day from prices
+        """ + MARKET_DAY_SQL + """
     ),
     recent as (
         select p.item_id, p.date, p.median_price, p.volume,
@@ -116,7 +143,7 @@ ITEM_LIST_SQL = """
     hot as (
         select r.item_id, sum(r.volume) as sales_7d
         from recent r, newest
-        where r.date > newest.day - :hot_days
+        where r.date > newest.day - :hot_days and r.date <= newest.day
         group by r.item_id
     ),
     volatility as (
@@ -166,6 +193,7 @@ def home():
 
 # The categories, for the filter buttons on the website.
 @app.get("/categories")
+@remember
 def list_categories():
     return {"categories": CATEGORIES}
 
@@ -180,6 +208,7 @@ def list_categories():
 #   min_sales:  the fewest sales in the last 7 days. Thin items make noisy "movers".
 #   page_size:  how many items in one page
 @app.get("/items")
+@remember
 def list_items(
     page: int = Query(1, ge=1),
     page_size: int = Query(DEFAULT_PAGE_SIZE, ge=1, le=100),
@@ -286,7 +315,7 @@ ALL_ITEMS_LIMIT = 100000
 def index_points(index_key, first_day):
     if index_key == "ss30":
         member_ids = ranked_item_ids("dollar_volume", INDEX_MIN_PRICE, BLUE_CHIP_COUNT)
-        price_table = load_price_table(engine, member_ids, first_day)
+        price_table = load_price_table(engine, member_ids, first_day, market_day())
         # Price-weighted: every skin has the same weight, so expensive skins move the index more.
         weights = {}
         for item_id in member_ids:
@@ -295,14 +324,14 @@ def index_points(index_key, first_day):
 
     if index_key == "composite":
         member_ids = ranked_item_ids("hot", 0, ALL_ITEMS_LIMIT)
-        price_table = load_price_table(engine, member_ids, first_day)
+        price_table = load_price_table(engine, member_ids, first_day, market_day())
         # Weighted by average daily sales, so price × sales works like a company's market value.
         weights = average_daily_sales(engine, member_ids, first_day)
         return member_ids, build_weighted_index(price_table, weights)
 
     # The Skin Street 100: equal weight.
     member_ids = index_member_ids()
-    price_table = load_price_table(engine, member_ids, first_day)
+    price_table = load_price_table(engine, member_ids, first_day, market_day())
     return member_ids, build_index(price_table)
 
 
@@ -310,13 +339,14 @@ def index_points(index_key, first_day):
 # name: ss100 (Skin Street 100), ss30 (Skin Street 30), or composite (Skin Composite).
 # Each index starts at 1,000 one year ago. range only picks how much of the year to send.
 @app.get("/index")
+@remember
 def market_index(name: str = Query("ss100"), range: str = Query("365D")):
     if name not in INDEXES:
         raise HTTPException(status_code=400, detail=f"name must be one of {list(INDEXES)}")
     if range not in RANGE_DAYS:
         raise HTTPException(status_code=400, detail=f"range must be one of {list(RANGE_DAYS)}")
 
-    newest_day = run_query("select max(date) as day from prices")[0]["day"]
+    newest_day = market_day()
     first_day = newest_day - timedelta(days=INDEX_HISTORY_DAYS)
     member_ids, points = index_points(name, first_day)
 
@@ -342,6 +372,7 @@ VIX_COMPARE_DAYS = 30
 #   breadth: how many index members went up, down, or stayed flat on the latest day
 #   vix: the average 90-day volatility of the index members, now and 30 days before
 @app.get("/market-stats")
+@remember
 def market_stats():
     members = run_query(
         "select * from (" + ITEM_LIST_SQL + ") as listed order by " + SORT_ORDERS["hot"]
@@ -370,12 +401,12 @@ def market_stats():
             down += 1
 
     # The Skin VIX now, and 30 days before.
-    newest_day = run_query("select max(date) as day from prices")[0]["day"]
+    newest_day = market_day()
     compare_day = newest_day - timedelta(days=VIX_COMPARE_DAYS)
     member_ids = []
     for member in members:
         member_ids.append(member["id"])
-    member_prices = load_member_prices(engine, member_ids, newest_day - timedelta(days=200))
+    member_prices = load_member_prices(engine, member_ids, newest_day - timedelta(days=200), newest_day)
     vix_now = average_volatility(member_prices, newest_day, historical_volatility)
     vix_before = average_volatility(member_prices, compare_day, historical_volatility)
 
@@ -398,14 +429,15 @@ def market_stats():
 # The Skin VIX for each day of the last year, for its chart.
 # It loads extra days first, because each member needs 97 prices before its first volatility.
 @app.get("/vix")
+@remember
 def vix_history(range: str = Query("365D")):
     if range not in RANGE_DAYS:
         raise HTTPException(status_code=400, detail=f"range must be one of {list(RANGE_DAYS)}")
 
-    newest_day = run_query("select max(date) as day from prices")[0]["day"]
+    newest_day = market_day()
     first_day = newest_day - timedelta(days=INDEX_HISTORY_DAYS + 200)
 
-    member_prices = load_member_prices(engine, index_member_ids(), first_day)
+    member_prices = load_member_prices(engine, index_member_ids(), first_day, newest_day)
     points = volatility_history(member_prices)
 
     # Keep only the last year, then the asked range.
@@ -425,8 +457,9 @@ SECTOR_SPARK_DAYS = 30
 # One index for each category ("sector"), built the same way as the Skin Street 100.
 # Each sector uses its hottest skins at $10 or more, up to 100.
 @app.get("/sectors")
+@remember
 def market_sectors():
-    newest_day = run_query("select max(date) as day from prices")[0]["day"]
+    newest_day = market_day()
     first_day = newest_day - timedelta(days=INDEX_HISTORY_DAYS)
 
     # Find each sector's members first, then load all their prices at once.
@@ -436,7 +469,7 @@ def market_sectors():
         member_ids = index_member_ids(category)
         members_by_category[category] = member_ids
         all_member_ids.extend(member_ids)
-    price_table = load_price_table(engine, all_member_ids, first_day)
+    price_table = load_price_table(engine, all_member_ids, first_day, newest_day)
 
     sectors = []
     for category in CATEGORIES:
@@ -462,6 +495,7 @@ def market_sectors():
 
 # Item page: details and the latest price of one item.
 @app.get("/items/{item_id}")
+@remember
 def item_details(item_id: int):
     item = get_item_or_404(item_id)
 
@@ -481,6 +515,7 @@ def item_details(item_id: int):
 
 # Price chart: daily prices of one item for 7D, 30D, 90D, or 365D.
 @app.get("/items/{item_id}/prices")
+@remember
 def item_prices(item_id: int, range: str = Query("30D")):
     if range not in RANGE_DAYS:
         raise HTTPException(status_code=400, detail=f"range must be one of {list(RANGE_DAYS)}")
@@ -503,6 +538,7 @@ def item_prices(item_id: int, range: str = Query("30D")):
 # Options chain: calls and puts for one expiry, in straddle view.
 # strikes: how many round-number strikes to show around the spot (15 by default).
 @app.get("/items/{item_id}/options")
+@remember
 def item_options(item_id: int, expiry: int = Query(30), strikes: int = Query(15, ge=1, le=41)):
     if expiry not in EXPIRY_DAYS:
         raise HTTPException(status_code=400, detail=f"expiry must be one of {EXPIRY_DAYS}")

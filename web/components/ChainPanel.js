@@ -20,7 +20,6 @@ export default function ChainPanel({ itemId, detailed }) {
   // Load the chain when the item or the expiry changes.
   useEffect(() => {
     let cancelled = false;
-    setChain(null);
     getOptions(itemId, expiry).then((answer) => {
       if (!cancelled) {
         setChain(answer);
@@ -32,7 +31,8 @@ export default function ChainPanel({ itemId, detailed }) {
   }, [itemId, expiry]);
 
   let body = <div className="loading">Loading options…</div>;
-  if (chain) {
+  // After a click on another expiry, wait until its own chain is here.
+  if (chain && chain.expiry_days === expiry) {
     body = <OptionsChain chain={chain} detailed={detailed} />;
   }
 

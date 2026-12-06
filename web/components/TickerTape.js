@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_noStore as noStore } from "next/cache";
 import { getIndex, getItems } from "@/lib/api";
 import { money, shortLabel } from "@/lib/format";
 import { DEFAULT_FILTERS, filtersToApi, inspectHref } from "@/lib/marketQuery";
@@ -26,6 +27,9 @@ function ChangeText({ percent }) {
 // The line of prices that scrolls under the top bar, like on an exchange.
 // It shows the Skin Street 100, then the hottest skins.
 export default async function TickerTape() {
+  // Always load fresh prices, also on pages that are otherwise built ahead of time.
+  noStore();
+
   // If the API is down, leave the tape out instead of breaking the page.
   let index;
   let items;

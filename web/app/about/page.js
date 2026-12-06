@@ -20,7 +20,7 @@ export default function AboutPage() {
 
         <h3 className="caps">Prices</h3>
         <ul>
-          <li>Prices come from the Steam Community Market, once a day.</li>
+          <li>Prices come from Steam Community Market sales, through CSMarketAPI. They run 2 to 4 days behind.</li>
           <li>Each day&apos;s price is the median of that day&apos;s sales.</li>
           <li>Item names, images, and rarities come from the game files.</li>
           <li>Prices are for the market item only. Float, pattern, and stickers are not included.</li>

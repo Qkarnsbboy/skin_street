@@ -22,7 +22,6 @@ export default function PricePanel({ itemId, color, chartHeight }) {
   // Load the prices when the item changes.
   useEffect(() => {
     let cancelled = false;
-    setYearOfPrices(null);
     getPrices(itemId, "365D").then((answer) => {
       if (!cancelled) {
         setYearOfPrices(answer.points);

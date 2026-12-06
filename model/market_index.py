@@ -21,17 +21,17 @@ from sqlalchemy import text
 START_VALUE = 1000.0
 
 
-# Load the daily prices of these items, from this date on.
+# Load the daily prices of these items, between two dates.
 # Returns a table: one row per day, one column per item. Missing days are filled with the last price.
-def load_price_table(engine, item_ids, first_day):
+def load_price_table(engine, item_ids, first_day, last_day):
     query = text("""
         select item_id, date, median_price
         from prices
-        where item_id = any(:item_ids) and date >= :first_day
+        where item_id = any(:item_ids) and date >= :first_day and date <= :last_day
         order by date
     """)
     with engine.connect() as connection:
-        prices = pd.read_sql(query, connection, params={"item_ids": item_ids, "first_day": first_day})
+        prices = pd.read_sql(query, connection, params={"item_ids": item_ids, "first_day": first_day, "last_day": last_day})
 
     prices["median_price"] = prices["median_price"].astype(float)
     table = prices.pivot(index="date", columns="item_id", values="median_price")
@@ -70,30 +70,23 @@ def build_index(price_table):
 # A sum of prices does not have the bid-ask bounce problem of an average of % changes,
 # because the bounce goes up and down in the same sum.
 def build_weighted_index(price_table, quantities):
+    # Each member's price × weight, for every day. One column per member.
+    weights = pd.Series(quantities).reindex(price_table.columns).fillna(0)
+    values_today = price_table * weights
+    values_before = values_today.shift(1)
+
+    # Only count members that have a price on both days.
+    has_both = values_today.notna() & values_before.notna()
+    sums_today = values_today.where(has_both).sum(axis=1)
+    sums_before = values_before.where(has_both).sum(axis=1)
+    members = has_both.sum(axis=1)
+
     points = []
     value = START_VALUE
-    previous_row = None
-
-    for day, row in price_table.iterrows():
-        members_today = 0
-        if previous_row is not None:
-            sum_today = 0.0
-            sum_before = 0.0
-            for item_id in price_table.columns:
-                price_today = row[item_id]
-                price_before = previous_row[item_id]
-                # Skip members with no price yet on one of the two days.
-                if pd.isna(price_today) or pd.isna(price_before):
-                    continue
-                weight = quantities.get(item_id, 0)
-                sum_today += weight * price_today
-                sum_before += weight * price_before
-                members_today += 1
-            if sum_before > 0:
-                value = value * sum_today / sum_before
-
-        points.append({"date": day.date(), "value": round(value, 2), "members": members_today})
-        previous_row = row
+    for day in price_table.index:
+        if sums_before[day] > 0:
+            value = value * sums_today[day] / sums_before[day]
+        points.append({"date": day.date(), "value": round(float(value), 2), "members": int(members[day])})
     return points
 
 
@@ -128,16 +121,16 @@ def change_over_days(points, days):
 MIN_ROWS_FOR_VOLATILITY = 97
 
 
-# Load the members' daily prices (only days with sales, no filling), from this date on.
-def load_member_prices(engine, item_ids, first_day):
+# Load the members' daily prices (only days with sales, no filling), between two dates.
+def load_member_prices(engine, item_ids, first_day, last_day):
     query = text("""
         select item_id, date, median_price
         from prices
-        where item_id = any(:item_ids) and date >= :first_day
+        where item_id = any(:item_ids) and date >= :first_day and date <= :last_day
         order by item_id, date
     """)
     with engine.connect() as connection:
-        prices = pd.read_sql(query, connection, params={"item_ids": item_ids, "first_day": first_day})
+        prices = pd.read_sql(query, connection, params={"item_ids": item_ids, "first_day": first_day, "last_day": last_day})
     prices["median_price"] = prices["median_price"].astype(float)
     return prices
 

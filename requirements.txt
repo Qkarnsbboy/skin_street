@@ -1,0 +1,4 @@
+# Everything the API and the daily price script need on a server.
+-r api/requirements.txt
+-r collector/requirements.txt
+-r model/requirements.txt

@@ -1,0 +1,30 @@
+# Gets the latest prices once a day and saves them in the online database.
+name: Daily prices
+
+on:
+  schedule:
+    - cron: "17 9 * * *"   # every day at 09:17 UTC
+  workflow_dispatch:        # a button on GitHub to run it by hand
+
+permissions:
+  contents: read
+
+# Never run two updates at the same time.
+concurrency:
+  group: daily-prices
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r collector/requirements.txt
+      - run: python collector/update_prices.py
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CSMARKETAPI_KEY: ${{ secrets.CSMARKETAPI_KEY }}

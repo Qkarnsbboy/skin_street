@@ -345,5 +345,7 @@ Reference UI screenshots from other sites. They show ideas to copy, not exact de
 | 2026-12-03 | List only items priced at $10 or more | Options on very cheap skins (under $1) are not interesting, and their prices round to $0.00. |
 | 2026-12-03 | Add a "Popular" tab with a hand-picked list of famous skins | Players know these names. Rare ones (for example, the Dragon Lore) trade too little for an options chain, but their price charts still work. |
 | 2026-12-03 | Use 15 round-number strikes, not ±5/10/20% | Real options boards use round strikes, such as $28 or $28.50. 15 strikes looks like a broker's default view. |
+| 2026-12-06 | Get all prices from CSMarketAPI, not from Steam directly | Steam refuses our script. CSMarketAPI has the same Steam sales data, needs no Steam cookie, and is free for our size. It runs 2 to 4 days behind. |
+| 2026-12-06 | Host on Neon (database), Render (API and site), and GitHub Actions (daily prices) | All three are free to start. |
 | 2026-12-04 | Site pages: Home (market overview), Skins (the grid), Watchlist (later), Trading (coming soon), About | Home is like an exchange's front page: index, sectors, movers, heat map. Skins has category, sort, search, and price filters. |
 | 2026-12-04 | Skin Street 100 index, equal weight, average of daily log changes | Each skin counts the same. Log changes stop the bid-ask bounce from adding a false gain. |

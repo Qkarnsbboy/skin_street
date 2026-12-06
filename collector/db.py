@@ -3,6 +3,7 @@
 import os
 from datetime import date
 from decimal import Decimal
+from functools import lru_cache
 
 from dotenv import load_dotenv
 from sqlalchemy import Boolean, Date, ForeignKey, Integer, Numeric, Text, create_engine, text
@@ -45,9 +46,17 @@ class Price(Base):
 
 
 # Make a database engine from the DATABASE_URL setting.
+# lru_cache makes it once, so the whole program shares the same connections.
+@lru_cache(maxsize=1)
 def get_engine():
-    database_url = os.environ["DATABASE_URL"]
-    return create_engine(database_url)
+    database_url = os.environ["DATABASE_URL"].strip()
+
+    # Hosts such as Neon write "postgresql://". SQLAlchemy needs to know the driver's name too.
+    if database_url.startswith("postgresql://"):
+        database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+
+    # pool_pre_ping checks a connection before use, because Neon closes quiet ones.
+    return create_engine(database_url, pool_pre_ping=True)
 
 
 # Create any tables that do not exist yet, and add columns that came later.

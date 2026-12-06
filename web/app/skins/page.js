@@ -8,7 +8,7 @@ export const metadata = { title: "Skins · Skin Street" };
 // The Skins page: the filter bar, then the grid of skins.
 // The filters come from the link, for example /skins?category=Knives&sort=price_asc.
 export default async function SkinsPage({ searchParams }) {
-  const filters = readFilters(searchParams);
+  const filters = readFilters(await searchParams);
   const answer = await getItems(filtersToApi(filters));
 
   // key makes a fresh view when the filters change.

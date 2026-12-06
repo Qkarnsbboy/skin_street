@@ -1,0 +1,33 @@
+# How Render runs the site: the API and the website. The database is on Neon.
+services:
+  - type: web
+    name: skin-street-api
+    runtime: python
+    plan: free
+    region: ohio
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      # The Neon address. Type it in on Render. It has a password, so it is never in this file.
+      - key: DATABASE_URL
+        sync: false
+      # The website's address, so that browsers may call the API.
+      - key: ALLOWED_ORIGINS
+        value: https://skin-street.onrender.com
+
+  - type: web
+    name: skin-street
+    runtime: node
+    plan: free
+    region: ohio
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_VERSION
+        value: 20.19.0
+      - key: NEXT_PUBLIC_API_URL
+        value: https://skin-street-api.onrender.com

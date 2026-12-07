@@ -45,6 +45,11 @@ export function getSectors() {
   return getJson("/sectors");
 }
 
+// When the newest prices came in.
+export function getLastUpdate() {
+  return getJson("/last-update");
+}
+
 // One item's details: name, rarity, collection, image, and latest price.
 export function getItem(itemId) {
   return getJson(`/items/${itemId}`);
@@ -53,6 +58,11 @@ export function getItem(itemId) {
 // One item's daily prices. range is "7D", "30D", "90D", or "365D".
 export function getPrices(itemId, range) {
   return getJson(`/items/${itemId}/prices?range=${range}`);
+}
+
+// All of one item's daily prices, from its first day.
+export function getAllPrices(itemId) {
+  return getJson(`/items/${itemId}/prices/all`);
 }
 
 // One item's options chain for one expiry (7, 30, or 90 days).

@@ -3,9 +3,10 @@ import { money, splitName } from "@/lib/format";
 import { inspectHref } from "@/lib/marketQuery";
 import { squarify } from "@/lib/treemap";
 
-// The layout is made in these units, then shown in percent, so it fits any screen width.
-const MAP_WIDTH = 1000;
-const MAP_HEIGHT = 520;
+// The layouts are made in these units, then shown in percent, so they fit any screen width.
+// Phones get their own tall layout, so the boxes are big enough to read and tap.
+const WIDE_MAP = { width: 1000, height: 520 };
+const PHONE_MAP = { width: 340, height: 600 };
 
 // Space at the top of each sector box for its name.
 const SECTOR_LABEL_HEIGHT = 18;
@@ -31,13 +32,75 @@ function changeColor(percent) {
 }
 
 // A position in layout units, as CSS percent.
-function toPercentStyle(box) {
+function toPercentStyle(box, mapSize) {
   return {
-    left: (box.x / MAP_WIDTH) * 100 + "%",
-    top: (box.y / MAP_HEIGHT) * 100 + "%",
-    width: (box.width / MAP_WIDTH) * 100 + "%",
-    height: (box.height / MAP_HEIGHT) * 100 + "%",
+    left: (box.x / mapSize.width) * 100 + "%",
+    top: (box.y / mapSize.height) * 100 + "%",
+    width: (box.width / mapSize.width) * 100 + "%",
+    height: (box.height / mapSize.height) * 100 + "%",
   };
+}
+
+// One layout of the heat map.
+// sectors: the skins grouped by sector. mapSize: the layout's width and height.
+function MapLayout({ sectors, filters, mapSize, className }) {
+  // First split the map between the sectors, then split each sector between its skins.
+  const sectorBoxes = squarify(sectors, { x: 0, y: 0, width: mapSize.width, height: mapSize.height });
+
+  return (
+    <div className={"heatmap " + className}>
+      {sectorBoxes.map((sectorBox) => {
+        const sector = sectorBox.entry;
+        const inner = {
+          x: sectorBox.x,
+          y: sectorBox.y + SECTOR_LABEL_HEIGHT,
+          width: sectorBox.width,
+          height: Math.max(sectorBox.height - SECTOR_LABEL_HEIGHT, 1),
+        };
+        const skinBoxes = squarify(sector.skins, inner);
+
+        return (
+          <div key={sector.name}>
+            <div className="heat-sector" style={toPercentStyle(sectorBox, mapSize)}>
+              <span className="caps">{sector.name}</span>
+            </div>
+            {skinBoxes.map((skinBox) => {
+              const item = skinBox.entry.item;
+              // Only the skin name, to keep the map clean. The hover text has the full name with the wear.
+              const name = splitName(item.market_hash_name);
+              const skinName = name.skin || name.weapon;
+              const showLabel = skinBox.width > 55 && skinBox.height > 30;
+              // Very small boxes skip the picture, so the map does not look busy.
+              const showPicture = skinBox.width > 30 && skinBox.height > 22;
+              const sign = Number(item.change_1d_pct) > 0 ? "+" : "";
+              const changeLabel = item.change_1d_pct === null ? "–" : sign + Number(item.change_1d_pct).toFixed(1) + "%";
+
+              return (
+                <Link
+                  key={item.id}
+                  href={inspectHref(item.id, filters)}
+                  className="heat-box"
+                  style={{ ...toPercentStyle(skinBox, mapSize), background: changeColor(item.change_1d_pct) }}
+                  title={`${item.market_hash_name}\n${money(item.price)} · ${changeLabel}`}
+                >
+                  {showPicture && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.image_url} alt="" className="heat-picture" loading="lazy" />
+                  )}
+                  {showLabel && (
+                    <>
+                      <b>{skinName}</b>
+                      <span>{changeLabel}</span>
+                    </>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 // The heat map: one box per skin, grouped by sector.
@@ -55,8 +118,7 @@ export default function HeatMap({ items, filters }) {
     sectors[item.category].skins.push({ item: item, value: dollars });
   }
 
-  // First split the map between the sectors, then split each sector between its skins.
-  const sectorBoxes = squarify(Object.values(sectors), { x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT });
+  const sectorList = Object.values(sectors);
 
   return (
     <section className="panel">
@@ -64,58 +126,9 @@ export default function HeatMap({ items, filters }) {
         <h3 className="caps">Heat map</h3>
         <span className="legend-text">Size: $ traded in 7 days · Color: 1-day change</span>
       </div>
-      <div className="heatmap">
-        {sectorBoxes.map((sectorBox) => {
-          const sector = sectorBox.entry;
-          const inner = {
-            x: sectorBox.x,
-            y: sectorBox.y + SECTOR_LABEL_HEIGHT,
-            width: sectorBox.width,
-            height: Math.max(sectorBox.height - SECTOR_LABEL_HEIGHT, 1),
-          };
-          const skinBoxes = squarify(sector.skins, inner);
-
-          return (
-            <div key={sector.name}>
-              <div className="heat-sector" style={toPercentStyle(sectorBox)}>
-                <span className="caps">{sector.name}</span>
-              </div>
-              {skinBoxes.map((skinBox) => {
-                const item = skinBox.entry.item;
-                // Only the skin name, to keep the map clean. The hover text has the full name with the wear.
-                const name = splitName(item.market_hash_name);
-                const skinName = name.skin || name.weapon;
-                const showLabel = skinBox.width > 55 && skinBox.height > 30;
-                // Very small boxes skip the picture, so the map does not look busy.
-                const showPicture = skinBox.width > 30 && skinBox.height > 22;
-                const sign = Number(item.change_1d_pct) > 0 ? "+" : "";
-                const changeLabel = item.change_1d_pct === null ? "–" : sign + Number(item.change_1d_pct).toFixed(1) + "%";
-
-                return (
-                  <Link
-                    key={item.id}
-                    href={inspectHref(item.id, filters)}
-                    className="heat-box"
-                    style={{ ...toPercentStyle(skinBox), background: changeColor(item.change_1d_pct) }}
-                    title={`${item.market_hash_name}\n${money(item.price)} · ${changeLabel}`}
-                  >
-                    {showPicture && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={item.image_url} alt="" className="heat-picture" loading="lazy" />
-                    )}
-                    {showLabel && (
-                      <>
-                        <b>{skinName}</b>
-                        <span>{changeLabel}</span>
-                      </>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
+      {/* The stylesheet shows only one of these, depending on the screen width. */}
+      <MapLayout sectors={sectorList} filters={filters} mapSize={WIDE_MAP} className="hide-on-phone" />
+      <MapLayout sectors={sectorList} filters={filters} mapSize={PHONE_MAP} className="heatmap-tall only-on-phone" />
     </section>
   );
 }

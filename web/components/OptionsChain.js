@@ -1,7 +1,15 @@
+import { useState } from "react";
 import { money, percent, signed, smallMoney } from "@/lib/format";
+import Chips from "@/components/Chips";
 
 // How many strikes the short (preview) chain shows.
 const PREVIEW_STRIKES = 6;
+
+// The two views of the full chain on a phone.
+const PHONE_VIEWS = [
+  { value: "simple", label: "Simple" },
+  { value: "full", label: "All columns" },
+];
 
 // What each column means. The page shows these as tooltips on the column names.
 const TIPS = {
@@ -108,7 +116,65 @@ function DetailedCells({ row }) {
   );
 }
 
-// The options chain table.
+// One table of strikes, with a white line where the spot price sits between the strikes.
+function ChainTable({ rows, spot, detailed }) {
+  const columnCount = detailed ? 15 : 5;
+
+  const tableRows = [];
+  let spotLineDone = false;
+  for (const row of rows) {
+    if (!spotLineDone && row.strike > spot) {
+      tableRows.push(
+        <tr key="spot" className="spot-line"><td colSpan={columnCount} /></tr>
+      );
+      spotLineDone = true;
+    }
+    const rowClass = row.strike < spot ? "itm-call" : "itm-put";
+    tableRows.push(
+      <tr key={row.strike} className={rowClass}>
+        {detailed ? <DetailedCells row={row} /> : <SimpleCells row={row} />}
+      </tr>
+    );
+  }
+
+  return (
+    <div className="chain-scroll">
+      <table className={detailed ? "chain detailed" : "chain"}>
+        <ChainHeader detailed={detailed} />
+        <tbody>{tableRows}</tbody>
+      </table>
+    </div>
+  );
+}
+
+// The full chain. On a phone, it starts with the short columns, and a button shows the rest.
+function FullChain({ rows, spot }) {
+  const [phoneView, setPhoneView] = useState("simple");
+
+  let tables;
+  if (phoneView === "full") {
+    tables = <ChainTable rows={rows} spot={spot} detailed={true} />;
+  } else {
+    // The stylesheet shows only one of these, depending on the screen width.
+    tables = (
+      <>
+        <div className="hide-on-phone"><ChainTable rows={rows} spot={spot} detailed={true} /></div>
+        <div className="only-on-phone"><ChainTable rows={rows} spot={spot} detailed={false} /></div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="only-on-phone chain-view">
+        <Chips options={PHONE_VIEWS} value={phoneView} onChange={setPhoneView} />
+      </div>
+      {tables}
+    </>
+  );
+}
+
+// The options chain.
 // chain: the API answer for one expiry. detailed: false for the short chain, true for the full one.
 export default function OptionsChain({ chain, detailed }) {
   if (!chain.enough_data) {
@@ -122,39 +188,18 @@ export default function OptionsChain({ chain, detailed }) {
     );
   }
 
-  // The short chain shows only the strikes nearest the spot.
-  let rows = chain.rows;
-  if (!detailed) {
-    rows = nearestRows(chain.rows, chain.spot, PREVIEW_STRIKES);
-  }
-  const columnCount = detailed ? 15 : 5;
-
-  // Build the table rows. A white line marks where the spot price sits between the strikes.
-  const tableRows = [];
-  let spotLineDone = false;
-  for (const row of rows) {
-    if (!spotLineDone && row.strike > chain.spot) {
-      tableRows.push(
-        <tr key="spot" className="spot-line"><td colSpan={columnCount} /></tr>
-      );
-      spotLineDone = true;
-    }
-    const rowClass = row.strike < chain.spot ? "itm-call" : "itm-put";
-    tableRows.push(
-      <tr key={row.strike} className={rowClass}>
-        {detailed ? <DetailedCells row={row} /> : <SimpleCells row={row} />}
-      </tr>
-    );
+  let table;
+  if (detailed) {
+    table = <FullChain rows={chain.rows} spot={chain.spot} />;
+  } else {
+    // The short chain shows only the strikes nearest the spot.
+    const rows = nearestRows(chain.rows, chain.spot, PREVIEW_STRIKES);
+    table = <ChainTable rows={rows} spot={chain.spot} detailed={false} />;
   }
 
   return (
     <>
-      <div className="chain-scroll">
-        <table className={detailed ? "chain detailed" : "chain"}>
-          <ChainHeader detailed={detailed} />
-          <tbody>{tableRows}</tbody>
-        </table>
-      </div>
+      {table}
       <div className="note">
         Model price · σ {(chain.volatility * 100).toFixed(0)}% · r = 0
       </div>

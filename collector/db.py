@@ -1,12 +1,12 @@
 """Database connection and table definitions for Skin Street."""
 
 import os
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from functools import lru_cache
 
 from dotenv import load_dotenv
-from sqlalchemy import Boolean, Date, ForeignKey, Integer, Numeric, Text, create_engine, text
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, Text, create_engine, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -52,6 +52,13 @@ class SavedAnswer(Base):
 
     question: Mapped[str] = mapped_column(Text, primary_key=True)
     answer: Mapped[dict] = mapped_column(JSONB, nullable=False)
+
+
+# When each price update finished. collector/update_prices.py adds one row for each run.
+class PriceUpdate(Base):
+    __tablename__ = "price_updates"
+
+    finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
 
 
 # Make a database engine from the DATABASE_URL setting.

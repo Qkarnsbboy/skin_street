@@ -22,6 +22,16 @@ export function money(value) {
   return "$" + Number(value).toFixed(2);
 }
 
+// A date and time in the visitor's time zone, for example "Dec 7, 4:26 AM".
+export function dateAndTime(value) {
+  return new Date(value).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 // A number with a plus or minus sign and 2 decimals, for example "+0.44".
 export function signed(value) {
   const number = Number(value);
@@ -106,4 +116,17 @@ export function oneDayChange(points) {
 // Keep only the last N days of price points.
 export function lastDays(points, days) {
   return points.slice(Math.max(0, points.length - days));
+}
+
+// The point N days before the last one. If the list is too short, use its first point.
+export function pointDaysBefore(points, days) {
+  const position = Math.max(0, points.length - 1 - days);
+  return points[position];
+}
+
+// The index change in percent over N days.
+export function percentChange(points, days) {
+  const last = points[points.length - 1].value;
+  const before = pointDaysBefore(points, days).value;
+  return ((last - before) / before) * 100;
 }

@@ -1,26 +1,28 @@
+import { percentChange } from "@/lib/format";
 import Sparkline from "@/components/Sparkline";
 import ChangeBadge from "@/components/ChangeBadge";
 
-// Days in each index box's small chart.
+// The time period of each index box, for both the line and the change.
 const SPARK_DAYS = 30;
 
-// The last N values of an index, as plain numbers for the small chart.
+// The index values for the small chart, as plain numbers.
+// 30 days of change needs 31 points: the start, and then 30 more days.
 function sparkValues(index) {
   const values = [];
-  for (const point of index.points.slice(-SPARK_DAYS)) {
+  for (const point of index.points.slice(-(SPARK_DAYS + 1))) {
     values.push(point.value);
   }
   return values;
 }
 
-// One small box for an index: its name, value, 1-day change, and a 30-day line.
+// One small box for an index: its name, value, 30-day change, and a 30-day line.
 function IndexCard({ index }) {
   return (
     <section className="panel stat-card">
       <h3 className="caps" title={index.about}>{index.name}</h3>
       <div className="stat-line">
         <b>{Number(index.value).toFixed(2)}</b>
-        <ChangeBadge percent={index.change_1d_pct} />
+        <ChangeBadge percent={percentChange(index.points, SPARK_DAYS)} label={SPARK_DAYS + "D"} />
       </div>
       <div className="stat-spark">
         <Sparkline values={sparkValues(index)} width={200} height={30} />

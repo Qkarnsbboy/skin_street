@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import LastUpdate from "@/components/LastUpdate";
 import Logo from "@/components/Logo";
 
 // The pages in the top bar.
@@ -40,6 +41,7 @@ export default function TopBar() {
           </Link>
         ))}
       </nav>
+      <LastUpdate />
       <Link href="/account" className="account-link" aria-label="Account" title="Account">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
           <circle cx="12" cy="8" r="4" />

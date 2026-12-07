@@ -14,14 +14,14 @@ We follow a skin if it has prices in the prices table.
 import argparse
 import os
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 import requests
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
-from db import Item, Price, get_engine
+from db import Item, Price, PriceUpdate, get_engine
 
 SALES_URL = "https://api.csmarketapi.com/v2/sales/history/aggregate"
 STEAM_MARKET = "STEAMCOMMUNITY"
@@ -180,6 +180,13 @@ def replace_history(connection, item_id, rows, newest_old_day):
     return f"replaced, {len(rows)} days"
 
 
+# Save the time that this run finished. The website shows it.
+def save_update_time(engine):
+    PriceUpdate.__table__.create(engine, checkfirst=True)
+    with engine.begin() as connection:
+        connection.execute(insert(PriceUpdate).values(finished_at=datetime.now(timezone.utc)))
+
+
 # Make the list of work: (name, item id, newest day or None, first day to ask for).
 def build_work(engine, add, reload):
     followed = load_followed(engine)
@@ -240,6 +247,11 @@ def main():
         print(f"{label}: {result}", flush=True)
 
     print(f"DONE: {len(work) - len(failed)} of {len(work)} skins worked", flush=True)
+
+    # A test run with --limit does not count as an update.
+    if not options.limit and len(failed) < len(work):
+        save_update_time(engine)
+
     if failed:
         raise SystemExit(1)
 

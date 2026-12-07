@@ -22,7 +22,7 @@ export default function SectorTable({ sectors }) {
         <h3 className="caps">Sectors</h3>
       </div>
       <div className="chain-scroll">
-        <table className="data-table">
+        <table className="data-table sector-table">
           <thead>
             <tr>
               <th>Sector</th>

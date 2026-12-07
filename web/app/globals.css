@@ -18,6 +18,7 @@
 * { box-sizing: border-box; }
 
 html, body { max-width: 100vw; overflow-x: hidden; }
+html { background: var(--bg-bottom); }
 
 body {
   margin: 0;
@@ -63,9 +64,11 @@ a { color: inherit; text-decoration: none; }
 .tab:hover { color: var(--text); }
 .tab.active { color: var(--text); border-bottom-color: var(--text); }
 .tab.disabled { color: var(--dim); cursor: default; }
+/* The time of the newest prices. It pushes itself and the account button to the right. */
+.last-update { margin-left: auto; align-self: center; white-space: nowrap; color: var(--muted); font-size: 14px; }
 .account-link {
   display: grid; place-items: center; align-self: center; flex-shrink: 0;
-  width: 38px; height: 38px; margin-left: auto;
+  width: 38px; height: 38px;
   color: var(--muted);
   border: 1px solid var(--panel-line); border-radius: 50%;
 }
@@ -111,7 +114,7 @@ a { color: inherit; text-decoration: none; }
 .tile .stripe { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; }
 
 /* The ticker-style change badge: green up, red down. */
-.badge { padding: 1px 6px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.badge { padding: 1px 6px; white-space: nowrap; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .badge.up { color: var(--up); background: rgba(95, 208, 104, 0.14); }
 .badge.down { color: var(--down); background: rgba(236, 90, 80, 0.14); }
 
@@ -187,6 +190,9 @@ a { color: inherit; text-decoration: none; }
   font-size: 13px; font-variant-numeric: tabular-nums;
   color: var(--muted); pointer-events: none;
 }
+/* The dates under the chart. Each one is centered under its day. */
+.chart-dates { position: relative; border-top: 1px solid rgba(255,255,255,0.10); color: var(--muted); font-size: 12px; }
+.chart-dates span { position: absolute; top: 6px; transform: translateX(-50%); white-space: nowrap; }
 .chart-legend b { color: var(--text); font-weight: 600; }
 
 .chain-scroll { overflow-x: auto; }
@@ -291,7 +297,7 @@ a { color: inherit; text-decoration: none; }
   max-width: 1400px; margin: 0 auto; padding: 8px 28px 48px;
 }
 .inspect .chain { font-size: 16px; }
-.inspect .chain td { padding: 8px 10px; }
+.inspect .chain tr:not(.spot-line) td { padding: 8px 10px; }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 1250px) {
@@ -300,7 +306,6 @@ a { color: inherit; text-decoration: none; }
   .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
-  .topbar { padding: 0 16px; gap: 12px; overflow-x: auto; }
   .page { padding: 16px; }
   .home.view-split { grid-template-columns: 1fr; }
   .side-panel { position: static; }
@@ -353,9 +358,6 @@ a { color: inherit; text-decoration: none; }
 .prose dt { font-weight: 600; }
 .prose dd { margin: 0; }
 
-@media (max-width: 1100px) {
-  .overview { grid-template-columns: 1fr; }
-}
 @media (max-width: 860px) {
   .prose dl { grid-template-columns: 1fr; }
 }
@@ -489,6 +491,14 @@ a.ticker-entry:hover { background: rgba(255,255,255,0.05); }
 .movers-panel { display: flex; flex-direction: column; }
 .movers-panel .data-table { flex: 1; height: 100%; }
 .movers-panel .data-table td { padding: 3px 8px; }
+/* Fixed column widths and equal rows, so nothing moves when the tab changes. */
+.movers-panel .data-table { table-layout: fixed; }
+.movers-panel th { white-space: nowrap; }
+.movers-panel th:nth-child(2) { width: 84px; }
+.movers-panel th:nth-child(3) { width: 76px; }
+.movers-panel th:nth-child(4) { width: 76px; }
+.movers-panel .skin-cell .row-link > span { min-width: 0; }
+.movers-panel .skin-cell .mover-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .movers-panel .skin-cell img { width: 44px; height: 28px; }
 .movers-panel .skin-cell span { font-size: 14px; }
 .stat-spark { margin-top: 8px; }
@@ -518,3 +528,78 @@ a.feed-row:hover { background: rgba(255,255,255,0.04); }
 .feed-when { display: inline-flex; align-items: center; gap: 10px; align-self: center; }
 .feed-when.winner { color: var(--text); font-size: 14px; font-weight: 600; }
 .team-logo { width: 28px; height: 24px; object-fit: contain; }
+
+/* ---------- Tablets and phones ----------
+   Keep this part last in the file, so it wins over the rules above. */
+.only-on-phone { display: none; }
+
+@media (max-width: 1100px) {
+  .overview { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 860px) {
+  /* The top bar gets two rows: the logo, then the tabs. */
+  .topbar { flex-wrap: wrap; gap: 0 12px; height: auto; min-height: 56px; padding: 0 16px; }
+  .logo { height: 56px; }
+  .last-update { flex: 1; min-width: 0; white-space: normal; text-align: right; font-size: 12px; }
+  .account-link { margin-left: auto; }
+  .tabs { order: 1; width: calc(100% + 32px); margin: 0 -16px; gap: 0; }
+  .tab { flex: 1 1 auto; justify-content: center; height: 44px; padding: 0 4px; font-size: 15px; letter-spacing: 0.04em; }
+
+  /* Buttons that are big enough for a finger. */
+  .chip { min-height: 38px; }
+  .pager a { min-width: 40px; height: 40px; }
+  .arrow { width: 44px; height: 44px; }
+
+  /* An iPhone zooms in on text boxes with text smaller than 16px. */
+  .search input, .control select { font-size: 16px; }
+}
+
+@media (max-width: 600px) {
+  .hide-on-phone { display: none; }
+  .only-on-phone { display: block; }
+  .page { padding: 12px; }
+  .panel { padding: 12px; }
+  .panel-head { flex-wrap: wrap; }
+
+  /* The big chart: its buttons fill the full width. */
+  .index-panel .panel-head { flex-direction: column; align-items: stretch; }
+  .index-panel .chips { display: grid; grid-template-columns: 1fr 1fr; }
+  .index-panel .panel-head > .chips { grid-template-columns: repeat(4, 1fr); }
+
+  /* The index boxes and the tables. */
+  .stat-cards { gap: 12px; }
+  .stat-line { flex-wrap: wrap; gap: 2px 8px; }
+  .data-table th, .data-table td, .movers-panel .data-table td { padding-left: 4px; padding-right: 4px; }
+  .movers-panel .data-table td { height: 60px; }
+  .movers-panel th:nth-child(2) { width: 66px; }
+  .movers-panel th:nth-child(3) { width: 56px; }
+  .movers-panel th:nth-child(4) { width: 58px; }
+  /* Long names get two lines on a phone. */
+  .movers-panel .skin-cell .mover-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+  /* The sectors keep their changes. The index value and the small line do not fit. */
+  .sector-table th:nth-child(2), .sector-table td:nth-child(2) { display: none; }
+  .sector-table th:last-child, .sector-table td:last-child { display: none; }
+
+  .heatmap-tall { aspect-ratio: 340 / 600; }
+
+  /* The Skins page: split view needs a wide screen, so hide its button. */
+  .section-head .chips { display: none; }
+  .filter-controls { gap: 10px; }
+  .search { flex-basis: 100%; max-width: none; }
+  .control { flex: 1; min-width: 0; }
+  .control select { flex: 1; min-width: 0; width: 100%; }
+
+  /* One skin's page. */
+  .inspect-head { flex-wrap: nowrap; gap: 12px; }
+  .inspect-sections { padding: 8px 12px 32px; }
+  .chain-view { margin-bottom: 8px; }
+  .inspect .chain:not(.detailed) { font-size: 15px; }
+  .inspect .chain:not(.detailed) tr:not(.spot-line) td { padding: 8px 4px; }
+  .chain:not(.detailed) .strike { width: auto; }
+}
+
+/* Very small phones: leave out the sales column, so the skin names fit. */
+@media (max-width: 359px) {
+  .movers-panel th:nth-child(4), .movers-panel td:nth-child(4) { display: none; }
+}

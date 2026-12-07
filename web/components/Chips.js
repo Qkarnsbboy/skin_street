@@ -1,4 +1,4 @@
-// A row of small buttons where one is selected, for example 7D / 30D / 90D / 365D.
+// A row of small buttons where one is selected, for example 7D / 30D / 90D / 1Y.
 // options: a list of { value, label }. value: the selected value. onChange: called with the new value.
 export default function Chips({ options, value, onChange }) {
   return (

@@ -81,7 +81,7 @@ export default function InspectView({ item, neighbors, filters }) {
             {price !== null && <b>{money(price)}</b>}
             {listEntry && <ChangeBadge percent={listEntry.change_1d_pct} label="1D" />}
           </div>
-          <Link href={homeHref} className="button">✕ Close <kbd>Esc</kbd></Link>
+          <Link href={homeHref} className="button" aria-label="Close">✕ <span className="hide-on-phone">Close <kbd>Esc</kbd></span></Link>
         </div>
 
         <div className="stage">
@@ -90,7 +90,7 @@ export default function InspectView({ item, neighbors, filters }) {
           <img key={item.id} src={item.image_url} alt={item.market_hash_name} />
           {nextHref && <Link href={nextHref} className="arrow next" aria-label="Next item">›</Link>}
           {position !== -1 && (
-            <span className="counter caps">{position + 1} / {neighbors.length} · ← → to browse</span>
+            <span className="counter caps">{position + 1} / {neighbors.length}<span className="hide-on-phone"> · ← → to browse</span></span>
           )}
         </div>
 

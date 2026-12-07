@@ -14,7 +14,8 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import ProgrammingError
 
 # Let this file use the collector and model folders.
 PROJECT_FOLDER = Path(__file__).resolve().parent.parent
@@ -22,7 +23,7 @@ sys.path.insert(0, str(PROJECT_FOLDER / "collector"))
 sys.path.insert(0, str(PROJECT_FOLDER / "model"))
 
 from api.remember import remember  # noqa: E402
-from db import get_engine  # noqa: E402
+from db import PriceUpdate, get_engine  # noqa: E402
 from popular_skins import get_popular_item_names  # noqa: E402
 from market_index import (  # noqa: E402
     average_daily_sales,
@@ -189,6 +190,18 @@ SORT_ORDERS = {
 @app.get("/")
 def home():
     return {"status": "ok", "docs": "/docs"}
+
+
+# When the newest prices came in. It has no @remember, so it is never an hour late.
+@app.get("/last-update")
+def last_update():
+    try:
+        with engine.connect() as connection:
+            updated_at = connection.execute(select(func.max(PriceUpdate.finished_at))).scalar()
+    except ProgrammingError:
+        # The table does not exist until the first price update makes it.
+        updated_at = None
+    return {"updated_at": updated_at}
 
 
 # The categories, for the filter buttons on the website.
@@ -533,6 +546,23 @@ def item_prices(item_id: int, range: str = Query("30D")):
         {"item_id": item_id, "days": RANGE_DAYS[range]},
     )
     return {"item_id": item_id, "range": range, "points": points}
+
+
+# All the daily prices of one item, from its first day. Some items go back to 2013.
+# It has no @remember, because these long answers would fill the server's memory.
+@app.get("/items/{item_id}/prices/all")
+def all_item_prices(item_id: int):
+    get_item_or_404(item_id)
+    points = run_query(
+        """
+        select date, median_price, volume
+        from prices
+        where item_id = :item_id
+        order by date
+        """,
+        {"item_id": item_id},
+    )
+    return {"item_id": item_id, "range": "ALL", "points": points}
 
 
 # Options chain: calls and puts for one expiry, in straddle view.

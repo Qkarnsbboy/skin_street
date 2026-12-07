@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { lastDays } from "@/lib/format";
+import { lastDays, percentChange, pointDaysBefore } from "@/lib/format";
 import ChangeBadge from "@/components/ChangeBadge";
 import Chips from "@/components/Chips";
 import PriceChart from "@/components/PriceChart";
@@ -10,7 +10,7 @@ const RANGE_OPTIONS = [
   { value: 7, label: "7D" },
   { value: 30, label: "30D" },
   { value: 90, label: "90D" },
-  { value: 365, label: "365D" },
+  { value: 365, label: "1Y" },
 ];
 
 // The charts this panel can show.
@@ -35,16 +35,13 @@ function formatPercent(value) {
   return Number(value).toFixed(1) + "%";
 }
 
-// The VIX change in points over N days, for example "▲ 7.8 pts 30D".
+// The VIX change in points over N days, for example "▲ 7.8 pts".
 function VixChange({ points, days }) {
-  if (points.length <= days) {
-    return null;
-  }
-  const change = points[points.length - 1].value_pct - points[points.length - 1 - days].value_pct;
+  const change = points[points.length - 1].value_pct - pointDaysBefore(points, days).value_pct;
   const arrow = change >= 0 ? "▲" : "▼";
   // A rising VIX means a more nervous market, so it is red.
   const className = change >= 0 ? "badge down" : "badge up";
-  return <span className={className}>{arrow} {Math.abs(change).toFixed(1)} pts {days}D</span>;
+  return <span className={className}>{arrow} {Math.abs(change).toFixed(1)} pts</span>;
 }
 
 // The big market chart on the Home page. It shows one of the 3 indexes, or the Skin VIX.
@@ -70,14 +67,13 @@ export default function IndexPanel({ indexes, vix }) {
     return points;
   }, [isVix, index, vix, rangeDays]);
 
-  // The big number and the changes above the chart.
+  // The big number above the chart, and its change over the chosen range.
   let headline;
   if (!isVix) {
     headline = (
       <div className="index-value" title={index.about}>
         <b>{formatPoints(index.value)}</b>
-        <ChangeBadge percent={index.change_1d_pct} label="1D" />
-        <ChangeBadge percent={index.change_7d_pct} label="7D" />
+        <ChangeBadge percent={percentChange(index.points, rangeDays)} />
       </div>
     );
   } else {
@@ -85,8 +81,7 @@ export default function IndexPanel({ indexes, vix }) {
     headline = (
       <div className="index-value">
         <b>{formatPercent(lastVix.value_pct)}</b>
-        <VixChange points={vix.points} days={7} />
-        <VixChange points={vix.points} days={30} />
+        <VixChange points={vix.points} days={rangeDays} />
       </div>
     );
   }

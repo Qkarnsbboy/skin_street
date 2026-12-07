@@ -54,7 +54,7 @@ export default function MoversPanel({ lists }) {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={item.image_url} alt="" />
                     <span>
-                      {name.weapon} | {name.skin || "Vanilla"}
+                      <span className="mover-name">{name.weapon} | {name.skin || "Vanilla"}</span>
                       <small>{name.wear}</small>
                     </span>
                   </Link>

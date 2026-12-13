@@ -2,12 +2,10 @@
 name: Daily prices
 
 on:
-  schedule:
-    # Start at 8:47 AM Eastern, so the prices are ready by about 9:00 AM.
-    # GitHub is busiest at the start of each hour, so avoid 9:00 exactly.
-    - cron: "47 8 * * *"
-      timezone: "America/New_York"
-  workflow_dispatch:        # a button on GitHub to run it by hand
+  # cron-job.org starts this job every day at 8:47 AM Eastern, through the GitHub API.
+  # We do not use GitHub's own schedule, because it started the job 10 to 17 hours late.
+  # The "Run workflow" button on GitHub also starts it.
+  workflow_dispatch:
 
 permissions:
   contents: read

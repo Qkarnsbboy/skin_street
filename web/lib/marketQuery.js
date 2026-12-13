@@ -34,8 +34,9 @@ export const DEFAULT_FILTERS = {
   page: 1,
 };
 
-// Items per page on the Market page.
-export const MARKET_PAGE_SIZE = 15;
+// Items per page on the Skins page. The grid has 6, 4, 3, or 2 columns, and 12 fills the last row of each.
+// api/prepare_answers.py uses the same number.
+export const MARKET_PAGE_SIZE = 12;
 
 // Read the filters from the link's search params. Unknown values fall back to the defaults.
 export function readFilters(searchParams) {

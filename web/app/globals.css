@@ -83,8 +83,8 @@ a { color: inherit; text-decoration: none; }
 .home { display: grid; gap: 18px; }
 .home.view-split { grid-template-columns: minmax(0, 1fr) 520px; align-items: start; }
 
-/* Item tiles */
-.grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+/* Item tiles. A page has 12 skins, so use only 6, 4, 3, or 2 columns. Then the last row is full. */
+.grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .view-split .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .tile {
   position: relative;
@@ -118,8 +118,8 @@ a { color: inherit; text-decoration: none; }
 .badge.up { color: var(--up); background: rgba(95, 208, 104, 0.14); }
 .badge.down { color: var(--down); background: rgba(236, 90, 80, 0.14); }
 
-.pager { display: flex; gap: 6px; margin-top: 16px; flex-wrap: wrap; }
-.pager a {
+.pager { display: flex; justify-content: center; gap: 6px; margin-top: 16px; flex-wrap: wrap; }
+.pager a, .pager span {
   display: grid; place-items: center;
   min-width: 34px; height: 30px;
   background: rgba(255,255,255,0.06); color: var(--muted);
@@ -127,6 +127,12 @@ a { color: inherit; text-decoration: none; }
   font-family: var(--font-caps), sans-serif; font-size: 15px;
 }
 .pager a.active { background: var(--text); color: #15191d; }
+.pager a:hover:not(.active) { color: var(--text); }
+.pager .pager-gap { background: none; border-color: transparent; }
+.pager .pager-off { opacity: 0.35; }
+/* The small page buttons above the grid. The text has a fixed width, so the arrows do not move. */
+.top-pager { align-items: center; margin-top: 0; }
+.top-pager b { min-width: 56px; text-align: center; font-weight: 400; font-variant-numeric: tabular-nums; }
 
 /* The detail panel on the right side of the home page. */
 .side-panel { position: sticky; top: 16px; background: var(--panel); border: 1px solid var(--panel-line); }
@@ -300,10 +306,12 @@ a { color: inherit; text-decoration: none; }
 .inspect .chain tr:not(.spot-line) td { padding: 8px 10px; }
 
 /* ---------- Small screens ---------- */
+@media (max-width: 1400px) {
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @media (max-width: 1250px) {
   .home.view-split { grid-template-columns: minmax(0, 1fr) 440px; }
   .view-split .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
   .page { padding: 16px; }
@@ -321,14 +329,16 @@ a { color: inherit; text-decoration: none; }
   .inspect-sections { padding: 8px 16px 32px; }
 }
 
-/* ---------- Filter bar above the skin grid ---------- */
+/* ---------- Filter bar above the skin grid ----------
+   One row: the categories, then the search box, which fills the free space, then the menus. */
 .filter-bar {
-  display: flex; flex-direction: column; gap: 10px;
+  display: flex; align-items: center; gap: 10px 20px;
   padding: 12px 14px; margin-bottom: 16px;
   background: var(--panel); border: 1px solid var(--panel-line);
 }
-.filter-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
-.search { display: flex; gap: 2px; flex: 1; min-width: 220px; max-width: 420px; }
+.filter-bar .chips { flex-shrink: 0; }
+.filter-controls { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 16px; min-width: 0; }
+.search { display: flex; gap: 2px; flex: 1; min-width: 220px; }
 .search input {
   flex: 1; min-width: 0;
   padding: 6px 10px;
@@ -533,6 +543,12 @@ a.feed-row:hover { background: rgba(255,255,255,0.04); }
    Keep this part last in the file, so it wins over the rules above. */
 .only-on-phone { display: none; }
 
+@media (max-width: 1200px) {
+  /* The filter bar gets two rows. The category buttons share the full width. */
+  .filter-bar { flex-direction: column; align-items: stretch; }
+  .filter-bar .chips .chip { flex: 1 0 auto; }
+}
+
 @media (max-width: 1100px) {
   .overview { grid-template-columns: minmax(0, 1fr); }
 }
@@ -548,7 +564,9 @@ a.feed-row:hover { background: rgba(255,255,255,0.04); }
 
   /* Buttons that are big enough for a finger. */
   .chip { min-height: 38px; }
-  .pager a { min-width: 40px; height: 40px; }
+  .pager { gap: 4px; flex-wrap: nowrap; }
+  .pager a, .pager span { flex: 0 1 40px; min-width: 0; height: 40px; }
+  .top-pager a, .top-pager span { flex: 0 0 40px; }
   .arrow { width: 44px; height: 44px; }
 
   /* An iPhone zooms in on text boxes with text smaller than 16px. */
@@ -586,7 +604,7 @@ a.feed-row:hover { background: rgba(255,255,255,0.04); }
   /* The Skins page: split view needs a wide screen, so hide its button. */
   .section-head .chips { display: none; }
   .filter-controls { gap: 10px; }
-  .search { flex-basis: 100%; max-width: none; }
+  .search { flex-basis: 100%; }
   .control { flex: 1; min-width: 0; }
   .control select { flex: 1; min-width: 0; width: 100%; }
 

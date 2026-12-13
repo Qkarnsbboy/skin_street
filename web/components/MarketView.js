@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { inspectHref, marketHref } from "@/lib/marketQuery";
+import { inspectHref } from "@/lib/marketQuery";
 import Chips from "@/components/Chips";
 import ItemTile from "@/components/ItemTile";
+import Pager, { TopPager } from "@/components/Pager";
 import SidePanel from "@/components/SidePanel";
 
 const VIEW_OPTIONS = [
@@ -32,17 +32,6 @@ export default function MarketView({ filters, answer }) {
     }
   }
 
-  // The page buttons under the grid.
-  const pageLinks = [];
-  for (let number = 1; number <= answer.total_pages; number++) {
-    const href = marketHref({ ...filters, page: number });
-    pageLinks.push(
-      <Link key={number} href={href} className={number === filters.page ? "active" : ""}>
-        {number}
-      </Link>
-    );
-  }
-
   if (items.length === 0) {
     return <div className="empty">No items match these filters.</div>;
   }
@@ -50,10 +39,11 @@ export default function MarketView({ filters, answer }) {
   return (
     <>
       <div className="section-head">
-        <span className="count">
-          {answer.total_items} items · page {filters.page} of {answer.total_pages}
-        </span>
-        <Chips options={VIEW_OPTIONS} value={view} onChange={setView} />
+        <span className="count">{answer.total_items} items</span>
+        <div className="right">
+          <TopPager filters={filters} totalPages={answer.total_pages} />
+          <Chips options={VIEW_OPTIONS} value={view} onChange={setView} />
+        </div>
       </div>
 
       <div className={"home view-" + view}>
@@ -68,7 +58,7 @@ export default function MarketView({ filters, answer }) {
               />
             ))}
           </div>
-          <div className="pager">{pageLinks}</div>
+          <Pager filters={filters} totalPages={answer.total_pages} />
         </section>
 
         {view === "split" && (

@@ -28,6 +28,10 @@ def list_inputs(sort, page_size, min_sales=0):
     }
 
 
+# Items per page on the Skins page. It must match MARKET_PAGE_SIZE in web/lib/marketQuery.js.
+SKINS_PAGE_SIZE = 12
+
+
 # Every question to prepare: (endpoint, inputs).
 def build_questions():
     questions = [
@@ -47,7 +51,7 @@ def build_questions():
 
     # The first page of the Skins page, for each sort.
     for sort in SORT_ORDERS:
-        questions.append((list_items, list_inputs(sort, 15)))
+        questions.append((list_items, list_inputs(sort, SKINS_PAGE_SIZE)))
     return questions
 
 

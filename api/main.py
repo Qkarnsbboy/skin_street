@@ -25,6 +25,7 @@ sys.path.insert(0, str(PROJECT_FOLDER / "model"))
 from api.remember import remember  # noqa: E402
 from db import PriceUpdate, get_engine  # noqa: E402
 from popular_skins import get_popular_item_names  # noqa: E402
+from tracked_skins import load_tracked_names  # noqa: E402
 from market_index import (  # noqa: E402
     average_daily_sales,
     average_volatility,
@@ -83,12 +84,14 @@ def run_query(sql, params=None):
 # The market day: the newest day that most skins have a price for.
 # The price service updates each skin on a different day, so the newest days are only partly filled.
 # A day counts when it has at least 80% of the prices of the fullest recent day.
+# Only the skins in collector/tracked_skins.txt count. The table also has old prices of other skins.
 MARKET_DAY_SQL = """
     select max(date) as day
     from (
         select date, count(*) as skins, max(count(*)) over () as most_skins
         from prices
         where date > (select max(date) from prices) - 14
+          and item_id in (select id from items where market_hash_name = any(cast(:tracked_names as text[])))
         group by date
     ) as recent_days
     where skins >= most_skins * 0.8
@@ -97,10 +100,11 @@ MARKET_DAY_SQL = """
 
 # The newest day that the market numbers may use.
 def market_day():
-    return run_query(MARKET_DAY_SQL)[0]["day"]
+    return run_query(MARKET_DAY_SQL, {"tracked_names": load_tracked_names()})[0]["day"]
 
 
 # Get one item's details, or answer "404 Not Found".
+# A skin that we do not follow is also "not found", because its prices are old.
 def get_item_or_404(item_id):
     rows = run_query(
         """
@@ -111,12 +115,13 @@ def get_item_or_404(item_id):
         """,
         {"item_id": item_id},
     )
-    if not rows:
+    if not rows or rows[0]["market_hash_name"] not in load_tracked_names():
         raise HTTPException(status_code=404, detail="Item not found")
     return rows[0]
 
 
-# Items with prices, with filters, a sort order, and pages.
+# The skins we follow, with filters, a sort order, and pages.
+#   :tracked_names  the skins we follow, from collector/tracked_skins.txt
 #   :category    only this category, or '' for all
 #   :search      only names that contain this text, or '' for all
 #   :min_price   only items whose latest price is at least this
@@ -134,6 +139,7 @@ ITEM_LIST_SQL = """
                lag(p.median_price, 7) over (partition by p.item_id order by p.date) as price_7_rows_before
         from prices p, newest
         where p.date > newest.day - 100
+          and p.item_id in (select id from items where market_hash_name = any(cast(:tracked_names as text[])))
     ),
     latest_price as (
         select item_id, date, median_price from recent where day_number = 1
@@ -246,6 +252,7 @@ def list_items(
     all_items = run_query(
         sql,
         {
+            "tracked_names": load_tracked_names(),
             "hot_days": HOT_WINDOW_DAYS,
             "category": category,
             "search": search.strip(),
@@ -285,6 +292,7 @@ def ranked_item_ids(sort, min_price, limit, category=""):
     rows = run_query(
         sql,
         {
+            "tracked_names": load_tracked_names(),
             "hot_days": HOT_WINDOW_DAYS,
             "category": category,
             "search": "",
@@ -317,7 +325,7 @@ INDEXES = {
     },
     "composite": {
         "name": "Skin Composite",
-        "about": "All skins with prices, weighted by price × average daily sales, like the Nasdaq Composite.",
+        "about": "All skins on this site, weighted by price × average daily sales, like the Nasdaq Composite.",
     },
 }
 BLUE_CHIP_COUNT = 30
@@ -391,6 +399,7 @@ def market_stats():
         "select * from (" + ITEM_LIST_SQL + ") as listed order by " + SORT_ORDERS["hot"]
         + " limit " + str(INDEX_MEMBER_COUNT),
         {
+            "tracked_names": load_tracked_names(),
             "hot_days": HOT_WINDOW_DAYS,
             "category": "",
             "search": "",

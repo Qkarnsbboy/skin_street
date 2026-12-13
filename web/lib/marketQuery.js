@@ -2,7 +2,8 @@
 //   /skins?category=Knives&sort=price_asc&q=fade&price=100&page=2
 // These helpers read the filters from the link, and turn them back into a link or an API request.
 
-export const CATEGORIES = ["Rifles", "Snipers", "Pistols", "SMGs", "Heavy", "Knives", "Gloves"];
+// There is no "Heavy" here, because we follow no shotguns or machine guns (collector/tracked_skins.txt).
+export const CATEGORIES = ["Rifles", "Snipers", "Pistols", "SMGs", "Knives", "Gloves"];
 
 // The choices in the Sort menu. "popular" is not a real sort: it shows only the famous skins, hottest first.
 export const SORTS = [

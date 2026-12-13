@@ -233,7 +233,7 @@ Not used: Pricempire and SteamApis (paid), and CSFloat (per-copy data, out of sc
 - **Why log changes:** the daily median bounces between bid and ask. A plain average of % changes turns that bounce into a small false gain each day. Log changes cancel the bounce.
 - **Known bias:** members are today's hottest skins, chosen after the fact. Skins that dropped out of the market are not in the index.
 - **Skin Street 30 (like the Dow):** the 30 skins with the most dollars traded in 7 days (price × sales), at $10 or more. Price-weighted: each day the index moves by sum(today's prices) ÷ sum(yesterday's prices), so expensive skins move it more.
-- **Skin Composite (like the Nasdaq Composite):** all skins with prices. Each skin is weighted by its average daily sales over the year, so price × sales acts like a company's market value.
+- **Skin Composite (like the Nasdaq Composite):** all skins on the site. Each skin is weighted by its average daily sales over the year, so price × sales acts like a company's market value.
 - **Sectors:** the same index for each category, with that category's hottest skins at $10 or more (up to 100).
 - **Breadth:** how many of the 100 members went up, down, or stayed flat on the latest day.
 - **Skin VIX:** the average 90-day volatility (from 7-day changes) of the 100 members, now and 30 days before.
@@ -348,4 +348,5 @@ Reference UI screenshots from other sites. They show ideas to copy, not exact de
 | 2026-12-06 | Get all prices from CSMarketAPI, not from Steam directly | Steam refuses our script. CSMarketAPI has the same Steam sales data, needs no Steam cookie, and is free for our size. It runs 2 to 4 days behind. |
 | 2026-12-06 | Host on Neon (database), Render (API and site), and GitHub Actions (daily prices) | All three are free to start. |
 | 2026-12-04 | Site pages: Home (market overview), Skins (the grid), Watchlist (later), Trading (coming soon), About | Home is like an exchange's front page: index, sectors, movers, heat map. Skins has category, sort, search, and price filters. |
+| 2026-12-12 | Follow only 150 famous skins (`collector/tracked_skins.txt`), not 540 | The free CSMarketAPI plan has 20,000 credits a month. 150 skins use at most 4,650. All of them cost $10 or more, and the Skin Street 100 still has 100 members. |
 | 2026-12-04 | Skin Street 100 index, equal weight, average of daily log changes | Each skin counts the same. Log changes stop the bid-ask bounce from adding a false gain. |

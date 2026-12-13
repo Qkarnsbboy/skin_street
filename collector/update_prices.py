@@ -4,11 +4,11 @@ Needs CSMARKETAPI_KEY in .env. Each skin uses 1 credit. The free plan has 20,000
 
 Usage:
     python collector/update_prices.py             # daily update: the latest days of every skin we follow
-    python collector/update_prices.py --add       # also start to follow the top 300 skins at $10+, and the popular skins
+    python collector/update_prices.py --add       # also get the full history of new skins in the list
     python collector/update_prices.py --reload    # replace the full history of every skin we follow
     Add --limit 3 to try only the first 3 skins.
 
-We follow a skin if it has prices in the prices table.
+We follow the skins in tracked_skins.txt. A skin that is new in the list needs one --add run first.
 """
 
 import argparse
@@ -22,13 +22,10 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from db import Item, Price, PriceUpdate, get_engine
+from tracked_skins import check_credit_limit, load_tracked_names
 
 SALES_URL = "https://api.csmarketapi.com/v2/sales/history/aggregate"
 STEAM_MARKET = "STEAMCOMMUNITY"
-
-# Which skins --add starts to follow.
-TOP_COUNT = 300
-TOP_MIN_PRICE = 10
 
 # A daily update asks again for the last few days, because the newest days can arrive late.
 OVERLAP_DAYS = 10
@@ -123,11 +120,12 @@ def save_rows(connection, rows):
     connection.execute(statement)
 
 
-# The skins we follow: { name: (item id, newest day) }.
+# The skins in our list that have prices already: { name: (item id, newest day) }.
 def load_followed(engine):
     query = (
         select(Item.market_hash_name, Item.id, func.max(Price.date))
         .join(Price, Price.item_id == Item.id)
+        .where(Item.market_hash_name.in_(load_tracked_names()))
         .group_by(Item.market_hash_name, Item.id)
         .order_by(Item.market_hash_name)
     )
@@ -138,16 +136,12 @@ def load_followed(engine):
     return followed
 
 
-# The new skins that --add brings in: { name: item id }.
+# The skins in our list that have no prices yet: { name: item id }.
 def load_new_skins(engine, followed):
-    from popular_skins import get_popular_item_names
-    from top_items import get_top_names
-
-    names = get_top_names(TOP_COUNT, TOP_MIN_PRICE) + get_popular_item_names()
     new_skins = {}
     with engine.connect() as connection:
-        for name in names:
-            if name in followed or name in new_skins:
+        for name in load_tracked_names():
+            if name in followed:
                 continue
             query = select(Item.id).where(Item.market_hash_name == name)
             new_skins[name] = connection.execute(query).scalar_one()
@@ -212,6 +206,9 @@ def main():
 
     if not os.environ.get("CSMARKETAPI_KEY"):
         raise SystemExit("CSMARKETAPI_KEY is empty. Put your CSMarketAPI key in .env.")
+
+    # Never ask for more skins than the free plan allows.
+    check_credit_limit()
 
     engine = get_engine()
     work = build_work(engine, options.add, options.reload)
